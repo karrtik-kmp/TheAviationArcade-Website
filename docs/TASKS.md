@@ -950,8 +950,8 @@ questions that remain are in [feedback/client-questions-srs.md](feedback/client-
 | WB-HOM-04 | Its photographer information | Done locally (A3): the one public credit, `image.licence.credit`, plus the licence, source and attribution lines only when set. `photographer` (staff-typed) is never shown |
 | WB-HOM-05 | Photographer's social links | Backlog. The public read carries `instagram` but it isn't consent-gated, so `lib/plane-of-the-day.ts` drops it (asked of the Backend 2026-11-27) |
 | WB-HOM-06 | App links for iOS and Android | Blocked by OI-20 (no store URLs). Today: the "Get the app" page (`/get-the-app`) |
-| WB-HOM-07 | Featured partner section | Backlog; waits for client partners (CQ-3) |
-| WB-HOM-08 | Aviation ad placements | Backlog; waits for the ad network choice (CQ-4); ads load only after cookie consent |
+| WB-HOM-07 | Featured partner section | Backlog; the directory is now "Aviation Community" (CQ-3, 2026-11-25) and has no entries yet |
+| WB-HOM-08 | Aviation ad placements | Backlog; CQ-4 still open: Josh named LevelPlay + AdMob + Unity Ads, which is the game's stack and serves no web pages; asked again (AdSense?). Ads load only after cookie consent |
 | WB-HOM-09 | Call to action to submit photos | Done (`/contribute` buttons, banner) |
 
 ### 5.2 Plane of the Day gallery (WB-GAL)
@@ -1000,8 +1000,8 @@ questions that remain are in [feedback/client-questions-srs.md](feedback/client-
 | WB-FCP-03 | Member dashboard | Account page done (`/account`, progress); Pass section backlog, with WB-FCP-04 |
 | WB-FCP-04 | Membership status on the account page | Backlog; reads `GET /v1/me/entitlements` (not vendored yet) |
 | WB-FCP-05 | Exclusive member content | Backlog; nothing defined |
-| WB-FCP-06 | Premium wallpaper downloads | Blocked by OI-17 (licence) |
-| WB-FCP-07 | Premium photo pack downloads | Blocked by OI-17 |
+| WB-FCP-06 | Premium wallpaper downloads | Backlog. OI-17 decided 2026-11-25 (CQ-6): Josh's own photos only, wallpaper collections per aircraft type (737, 747, A320…), desktop and phone sizes. Waits for Josh's collections and the Admin/backend downloads desk (collections, not single photos) |
+| WB-FCP-07 | Premium photo pack downloads | Backlog, with WB-FCP-06: a pack is one aircraft type's collection |
 | WB-FCP-08 | Partner discounts | Blocked by OI-18 (CQ-9); the perk shows as "coming soon" until then |
 | WB-FCP-10 | More membership tiers later | Backlog; follows the backend's tier design |
 | MG-FCP-02 | A Pass bought on the website works in the app | Blocked by OI-21 |
@@ -1011,7 +1011,9 @@ questions that remain are in [feedback/client-questions-srs.md](feedback/client-
 | ID | Task | State |
 |---|---|---|
 | WB-MKT-01…08 | Marketplace home, categories, listings, detail, images, descriptions, affiliate links, featured | `/marketplace` "coming soon" page done 2026-11-26. Rest backlog; waits for client products and affiliate programmes (CQ-2, CQ-8) and the Admin/backend catalog (AD-MKT, SH-11). Until then the page may only say "coming soon", with no placeholder products. Affiliate disclosure, sanitized rich text, outbound links only, no checkout |
-| WB-PTR-01…05 | Partner listing, profile, company info, website and affiliate links | Backlog; waits for client partners (CQ-3) and OI-19 (who maintains it) |
+| WB-MKT-09 | Category structure (client 2026-11-25, CQ-2 decided: affiliate links only, the site sells only game items such as the Pass) | Backlog. `/marketplace` may show Josh's 11 preliminary categories and their sub-categories (Apparel, Books, Posters & Prints, Model Aircraft, Gifts & Accessories, Collectables, Aviation Décor, Pilot Equipment, Travel Gear, Spotter Gear, Travel Credit Cards; list in `feedback/client-questions-srs.md`) with "coming soon" in each and no placeholder products. **Hold Travel Credit Cards** (no page) until a programme and its required wording exist. Categories should come from the Admin/backend catalog, not code, since Josh says more will follow |
+| WB-MKT-10 | Product page fields | Backlog. Per Josh: image (from a URL or uploaded), description and product information, a "Check it out" button (outbound affiliate link). No products yet: retailers want the live site first (CQ-8 open) |
+| WB-PTR-01…05 | Partner listing, profile, company info, website and affiliate links | Backlog. **Renamed "Aviation Community"** (CQ-3, 2026-11-25), categories Plane Spotting, Simulators, Mobile Games, Travel Forums, Aviation Events, Travel Sites, Airplane Information. Rename routes and labels (keep slugs stable or redirect). No entries yet; who maintains it (OI-19 partner half) is open, proposed: the Admin |
 
 ### 5.8 Game information (WB-GAM)
 
@@ -1022,6 +1024,7 @@ questions that remain are in [feedback/client-questions-srs.md](feedback/client-
 | WB-GAM-03 | Game features | Done (homepage, `/games`, ranks page) |
 | WB-GAM-04 | A brief per module | Done (`/games/[slug]`, 8 modules) |
 | WB-GAM-05 | Download links | Blocked by OI-20; `/get-the-app` holds the "in development" copy |
+| WB-GAM-06 | Game banners | Backlog. Eight client banners (2026-11-28, `../../docs/Airplane Games/Airplane Games/Website game images/`) for the game-information pages; rename the files on import. **Hold the Tail banner:** it says "Tail Spotter" (the game is Tail Identifier) and shows American/Delta/United-style tails; both asked of Josh. The Military banner carries the working title |
 
 ### 5.9 FAQ (WB-FAQ)
 
@@ -1029,17 +1032,18 @@ questions that remain are in [feedback/client-questions-srs.md](feedback/client-
 |---|---|---|
 | WB-FAQ-01 | FAQ page | Reader built 2026-11-26 against the Backend's draft 0.33.0 `FaqPublic` (Backend working tree, not yet committed; re-vendor `contracts/openapi.yaml` byte-identical when it is): `lib/faq.ts` (strict parse, 60 s cache, one request in flight, ETag/304, last good copy for a day on 429/5xx), `app/faq/page.tsx`, `components/FaqList.tsx`; "coming soon" when nothing is published or the backend never answered. Verified against a local fake backend: sections, empty category hidden, links, markup shown as text, deep link, no-JS HTML, 320 px. Josh asked for a CMS (11-26): plan [briefs/faq-cms-plan.md](briefs/faq-cms-plan.md) passed review; Backend document `faq` + public read (API 0.33.0, after the pending dev deploy), Admin FAQ desk, then the website reader. Answer renderer done 2026-11-26 (`lib/faq-answer.ts`, `components/FaqAnswer.tsx`, `tests/faq-answer.test.mjs`; shared byte-identical with the Admin preview). Text from the client only |
 | WB-FAQ-02 | FAQ search | Done 2026-11-26 in `FaqList` (client-side filter, count announced, hidden without JS) |
-| WB-FAQ-03 | Gameplay guides | Backlog; guide text from the client (CQ-5) |
+| WB-FAQ-03 | Gameplay guides | Backlog; the per-game sections of the Flight Manual (CQ-5) are the guide text |
+| WB-FAQ-06 | Flight Manual as the FAQ | Backlog. CQ-5 delivered 2026-11-30: `../../docs/flight-manual.md` (95 Q&As, verbatim). Josh edits it himself (FAQ-in-CMS plan): load it into the dev CMS `faq` document once the backend read is live. Link the placeholders once Josh agrees: "(CONTACT US FORM)" → `/contact`, "First Class Pass page – LINK TBD" → the Pass page, "Photo Submission page" → `/contribute`, "Photo Submission Terms and Conditions" → the Photo Submission Policy. **Hold the contact email** (CQ-7). Open review notes for Josh: browser troubleshooting text (games are app-only), no Military section, "Photo of the Day" naming (OI-05) |
 | WB-FAQ-04 | Account support | Partial: sign-in, reset and verification help in the auth screens; no support page or recovery workflow |
 | WB-FAQ-05 | Subscription information | Backlog; text from the client (CQ-1, CQ-5) |
 
-The client's marketplace and FAQ ask (2026-11-26) is in scope now; nothing is built yet, it waits for CQ-2 and CQ-5.
+The client's marketplace and FAQ ask (2026-11-26) is in scope now. CQ-2 and CQ-5 were answered 2026-11-25/30 (see `feedback/client-questions-srs.md`); still open: CQ-1 (Pass price, provider, benefits), CQ-4 (web ads), CQ-7 (which inbox, mail service), CQ-8 (products, member-only items), CQ-9 (discounts).
 
 ### 5.10 Contact us (WB-CON)
 
 | ID | Task | State |
 |---|---|---|
-| WB-CON-01 | Contact form | Backlog; needs the client's SMTP service and an inbox (OI-19), and a delivery path (website server or backend) |
+| WB-CON-01 | Contact form | Backlog. Inbox `atc@playairplanegames.com` per Josh (CQ-7, 2026-11-25), but the Flight Manual says `atc@airplanegames.com`: **hold until Josh picks one**. Mail service not chosen (Resend suggested). Still needs a delivery path (website server or backend) |
 | WB-CON-02 | General inquiries | Backlog, with WB-CON-01 |
 | WB-CON-03 | Support requests | Backlog, with WB-CON-01 |
 | WB-CON-04 | Partnership inquiries | Backlog, with WB-CON-01 |
