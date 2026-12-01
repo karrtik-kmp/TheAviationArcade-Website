@@ -114,11 +114,12 @@ The table below is the question as it was asked on 11-13.
 | E3 | Cloudflare Worker, D1 database and secrets | Deleted **only** after E2 and the dev demo works, with an explicit user yes at that point | — |
 | E4 | Backend seed script on the dev backend | Desks hold Josh's client files (31 Military rows `mil-a1`…`mil-a31`, his photos under the staff photographer account). Real photographers hold the photographer role by UID after signing up on `dev.`. Nothing Claude-drafted | D |
 
-### F. Copy rules (F1 revised 2026-11-26)
+### F. Copy rules and site targets (F1 revised 2026-11-26 and 2026-12-01)
 
 | # | Scenario | Expected | Proof |
 |---|---|---|---|
-| F1 | Every public page on `dev.` | No game is played in the browser. Pass information, subscription and marketplace pages, partners, ads, FAQ and gameplay guides are allowed (client proposal, user ruling 2026-11-26), but only with client-supplied text, products, partners and prices; no price, product, partner or guide text written by us; no checkout until the web-purchase design (SRS OI-21) is settled; no invented forum links or release dates | L, D |
+| F1 | Every public page on `dev.` | No game is played in the browser. Pass information, subscription (Stripe Checkout, 12-01) and marketplace pages, the "Aviation Community" directory, FAQ and gameplay guides are allowed (client proposal, user rulings 2026-11-26 and 2026-12-01), but only with client-supplied text, products, partners and prices; no price, product, partner or guide text written by us; no checkout before Josh's prices and benefits text (Q1/Q2); **no ads at launch**; names "Plane of the Day", "Tail Identifier", "Military Aircraft Identifier"; no airline designs in marketing images; no invented forum links or release dates | L, D |
+| F3 | Every public page on `dev.` (B12, 12-01) | LCP ≤ 2.5 s on mobile (Lighthouse mobile profile); works in the latest two versions of Chrome, Safari (iOS and macOS), Edge and Firefox; WCAG 2.1 AA (axe clean plus a keyboard and screen-reader pass) | D |
 | F2 | Store desk | Staff-only; nothing offered to visitors | L |
 
 ## 4. Order

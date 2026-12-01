@@ -934,6 +934,14 @@ Common state: since A3 (2026-11-27) the homepage and `/plane-of-the-day` read th
 (`GET /v1/public/plane-of-the-day`, see the Server hosting job above); the built-in sample photo is gone. SRS SH-14 now covers it: today's entry, archive paging and search, and the
 Instagram handle only under display consent.
 
+**Scope final (user, 2026-12-01):** brief `../../docs/briefs/scope-final-2026-12-01.md` ("Shared", "Website"), rulings in
+`../../docs/PROJECT_STATE.md` §3 (12-01 rows) and `../../docs/SRS.md` §9. Every open issue the website waited on is decided
+except OI-20 (store links). What only Josh can supply is `../../docs/questionnaire-2026-12-01.md` Q1–Q19; rows below
+name the Q they wait on. Names: **Plane of the Day** (not Picture/Photo of the Day), **Tail Identifier**, **Military
+Aircraft Identifier** (final, no longer a working title). Contact address `atc@playairplanegames.com`. Every "daily"
+rule uses the viewer's local date (B6; `/api/featured` already sends the browser's time zone). Not at launch: website
+ads, avatars, profile borders, prestige titles, Type Ratings, Status Point boosts.
+
 **User ruling 2026-11-26:** Josh accepted the proposal as the agreed scope, so the website follows it. OI-01…OI-03
 are decided the proposal's way: the "sells nothing" and "no how to play" rules are retired, and check F1 is revised
 (`docs/INTEGRATION_SCENARIOS.md`). Still binding: no play in the browser, only client-supplied content, no checkout
@@ -951,22 +959,22 @@ questions that remain are in [feedback/client-questions-srs.md](feedback/client-
 | WB-HOM-05 | Photographer's social links | Backlog. The public read carries `instagram` but it isn't consent-gated, so `lib/plane-of-the-day.ts` drops it (asked of the Backend 2026-11-27) |
 | WB-HOM-06 | App links for iOS and Android | Blocked by OI-20 (no store URLs). Today: the "Get the app" page (`/get-the-app`) |
 | WB-HOM-07 | Featured partner section | Backlog; the directory is now "Aviation Community" (CQ-3, 2026-11-25) and has no entries yet |
-| WB-HOM-08 | Aviation ad placements | Backlog; CQ-4 still open: Josh named LevelPlay + AdMob + Unity Ads, which is the game's stack and serves no web pages; asked again (AdSense?). Ads load only after cookie consent |
+| WB-HOM-08 | Aviation ad placements | **Out of launch scope** (user 2026-12-01: no website ads at launch). Not built; revisit after launch |
 | WB-HOM-09 | Call to action to submit photos | Done (`/contribute` buttons, banner) |
 
 ### 5.2 Plane of the Day gallery (WB-GAL)
 
 | ID | Task | State |
 |---|---|---|
-| WB-GAL-01 | Complete archive | Backlog; needs a backend public archive read with paging (not in API 0.30.0) |
+| WB-GAL-01 | Complete archive | Backlog. Decided (B9, OI-27): the archive is Plane of the Day entries past their date. Needs a backend public archive read with paging (not in the contract yet; ask the Backend) |
 | WB-GAL-02 | Recent featured images | Done locally (A3): the archive grid shows every feature after today's (at most 99, the read's limit is 100) |
 | WB-GAL-03 | Image detail page | Backlog; the backend has no by-id read. `GET /api/photos/:id` was retired with A3 (images load from the signed CDN link) |
 | WB-GAL-04 | Aircraft information on the detail page | Backlog, with WB-GAL-03 |
 | WB-GAL-05 | Photographer information on the detail page | Backlog, with WB-GAL-03 |
 | WB-GAL-06 | Photographer social links on the detail page | Backlog, with WB-HOM-05 |
-| WB-GAL-07 | Search by aircraft | Backlog; needs backend search or a full public list |
-| WB-GAL-08 | Search by airport or location | Backlog, blocked by OI-29 (meaning of "location"); needs a location field on entries (backend, Admin) |
-| WB-GAL-09 | Search by photographer | Backlog, blocked by OI-28 (public photographer key; credit text is not an identity) |
+| WB-GAL-07 | Search by aircraft | Backlog (in scope 12-01); needs a backend public search or the paged archive read |
+| WB-GAL-08 | Search by airport | Backlog. Decided (OI-29, 12-01): "location" = the airport where the photo was taken. Needs that field on entries (backend, Admin) and in the public read |
+| WB-GAL-09 | Search by photographer | Backlog. Decided (B10, OI-28): by the photographer's optional public name-link, set by the photographer (credit text is still not an identity). Needs the backend field and public read |
 | MG-POD-10 | Archive URL the app links to for older images | Backlog, with WB-GAL-01; agree the URL with Unity |
 
 ### 5.3 Photographer submission portal (WB-SUB)
@@ -995,25 +1003,25 @@ questions that remain are in [feedback/client-questions-srs.md](feedback/client-
 
 | ID | Task | State |
 |---|---|---|
-| WB-FCP-01 | Pass information page | Backlog; benefits text and price from the client (CQ-1) |
-| WB-FCP-02 | Subscription purchase | Blocked by OI-21 (payment provider, store rules, price; CQ-1) |
+| WB-FCP-01 | Pass information page | Backlog; waits on Josh: prices (**Q1**, same as the stores) and benefits text (**Q2**). The 7-day trial is stores only |
+| WB-FCP-02 | Subscription purchase | Backlog. Decided (B1, OI-21, 12-01): **Stripe Checkout + Billing** under Josh's account, same price as the stores, Stripe webhooks into the backend like store notifications, one entitlements table. Build once Josh sends prices (**Q1**) and benefits (**Q2**); needs the backend's Stripe routes and a review of what the store rules let the app say about web purchases |
 | WB-FCP-03 | Member dashboard | Account page done (`/account`, progress); Pass section backlog, with WB-FCP-04 |
 | WB-FCP-04 | Membership status on the account page | Backlog; reads `GET /v1/me/entitlements` (not vendored yet) |
 | WB-FCP-05 | Exclusive member content | Backlog; nothing defined |
 | WB-FCP-06 | Premium wallpaper downloads | Backlog. OI-17 decided 2026-11-25 (CQ-6): Josh's own photos only, wallpaper collections per aircraft type (737, 747, A320…), desktop and phone sizes. Waits for Josh's collections and the Admin/backend downloads desk (collections, not single photos) |
 | WB-FCP-07 | Premium photo pack downloads | Backlog, with WB-FCP-06: a pack is one aircraft type's collection |
-| WB-FCP-08 | Partner discounts | Blocked by OI-18 (CQ-9); the perk shows as "coming soon" until then |
+| WB-FCP-08 | Partner discounts | Backlog; waits on Josh (**Q19**). The perk shows as "coming soon" until then |
 | WB-FCP-10 | More membership tiers later | Backlog; follows the backend's tier design |
-| MG-FCP-02 | A Pass bought on the website works in the app | Blocked by OI-21 |
+| MG-FCP-02 | A Pass bought on the website works in the app | Backlog. Decided (B1): one backend entitlements table fed by Stripe webhooks and store notifications |
 
 ### 5.6 Marketplace (WB-MKT) and 5.7 Partner directory (WB-PTR)
 
 | ID | Task | State |
 |---|---|---|
-| WB-MKT-01…08 | Marketplace home, categories, listings, detail, images, descriptions, affiliate links, featured | `/marketplace` "coming soon" page done 2026-11-26. Rest backlog; waits for client products and affiliate programmes (CQ-2, CQ-8) and the Admin/backend catalog (AD-MKT, SH-11). Until then the page may only say "coming soon", with no placeholder products. Affiliate disclosure, sanitized rich text, outbound links only, no checkout |
+| WB-MKT-01…08 | Marketplace home, categories, listings, detail, images, descriptions, affiliate links, featured | `/marketplace` "coming soon" page done 2026-11-26. Rest backlog; waits for client products and affiliate programmes (CQ-2, CQ-8) and the Admin/backend catalog (AD-MKT, SH-11). Until then the page may only say "coming soon", with no placeholder products. No member-only items apart from the future discounts (12-01). Starter products: **Q16**. Affiliate disclosure, sanitized rich text, outbound links only, no checkout |
 | WB-MKT-09 | Category structure (client 2026-11-25, CQ-2 decided: affiliate links only, the site sells only game items such as the Pass) | Backlog. `/marketplace` may show Josh's 11 preliminary categories and their sub-categories (Apparel, Books, Posters & Prints, Model Aircraft, Gifts & Accessories, Collectables, Aviation Décor, Pilot Equipment, Travel Gear, Spotter Gear, Travel Credit Cards; list in `feedback/client-questions-srs.md`) with "coming soon" in each and no placeholder products. **Hold Travel Credit Cards** (no page) until a programme and its required wording exist. Categories should come from the Admin/backend catalog, not code, since Josh says more will follow |
 | WB-MKT-10 | Product page fields | Backlog. Per Josh: image (from a URL or uploaded), description and product information, a "Check it out" button (outbound affiliate link). No products yet: retailers want the live site first (CQ-8 open) |
-| WB-PTR-01…05 | Partner listing, profile, company info, website and affiliate links | Backlog. **Renamed "Aviation Community"** (CQ-3, 2026-11-25), categories Plane Spotting, Simulators, Mobile Games, Travel Forums, Aviation Events, Travel Sites, Airplane Information. Rename routes and labels (keep slugs stable or redirect). No entries yet; who maintains it (OI-19 partner half) is open, proposed: the Admin |
+| WB-PTR-01…05 | Partner listing, profile, company info, website and affiliate links | Backlog. **Renamed "Aviation Community"** (CQ-3, 2026-11-25), categories Plane Spotting, Simulators, Mobile Games, Travel Forums, Aviation Events, Travel Sites, Airplane Information. Rename routes and labels (keep slugs stable or redirect). Decided (B11, OI-19, 12-01): managed in the CMS like the FAQ, so the website **reads the backend CMS document** (same reader pattern as `lib/faq.ts`). Entries from Josh (**Q17**) |
 
 ### 5.8 Game information (WB-GAM)
 
@@ -1024,7 +1032,7 @@ questions that remain are in [feedback/client-questions-srs.md](feedback/client-
 | WB-GAM-03 | Game features | Done (homepage, `/games`, ranks page) |
 | WB-GAM-04 | A brief per module | Done (`/games/[slug]`, 8 modules) |
 | WB-GAM-05 | Download links | Blocked by OI-20; `/get-the-app` holds the "in development" copy |
-| WB-GAM-06 | Game banners | Backlog. Eight client banners (2026-11-28, `../../docs/Airplane Games/Airplane Games/Website game images/`) for the game-information pages; rename the files on import. **Hold the Tail banner:** it says "Tail Spotter" (the game is Tail Identifier) and shows American/Delta/United-style tails; both asked of Josh. The Military banner carries the working title |
+| WB-GAM-06 | Game banners | Backlog. Eight client banners (2026-11-28, `../../docs/Airplane Games/Airplane Games/Website game images/`) for the game-information pages; rename the files on import. **Hold the Tail banner** until Josh sends a corrected one (**Q14**): "Tail Identifier" and generic tails (12-01: marketing images use no airline designs). The Military banner's name is now final |
 
 ### 5.9 FAQ (WB-FAQ)
 
@@ -1033,17 +1041,17 @@ questions that remain are in [feedback/client-questions-srs.md](feedback/client-
 | WB-FAQ-01 | FAQ page | Reader built 2026-11-26 against the Backend's draft 0.33.0 `FaqPublic` (Backend working tree, not yet committed; re-vendor `contracts/openapi.yaml` byte-identical when it is): `lib/faq.ts` (strict parse, 60 s cache, one request in flight, ETag/304, last good copy for a day on 429/5xx), `app/faq/page.tsx`, `components/FaqList.tsx`; "coming soon" when nothing is published or the backend never answered. Verified against a local fake backend: sections, empty category hidden, links, markup shown as text, deep link, no-JS HTML, 320 px. Josh asked for a CMS (11-26): plan [briefs/faq-cms-plan.md](briefs/faq-cms-plan.md) passed review; Backend document `faq` + public read (API 0.33.0, after the pending dev deploy), Admin FAQ desk, then the website reader. Answer renderer done 2026-11-26 (`lib/faq-answer.ts`, `components/FaqAnswer.tsx`, `tests/faq-answer.test.mjs`; shared byte-identical with the Admin preview). Text from the client only |
 | WB-FAQ-02 | FAQ search | Done 2026-11-26 in `FaqList` (client-side filter, count announced, hidden without JS) |
 | WB-FAQ-03 | Gameplay guides | Backlog; the per-game sections of the Flight Manual (CQ-5) are the guide text |
-| WB-FAQ-06 | Flight Manual as the FAQ | Backlog. CQ-5 delivered 2026-11-30: `../../docs/flight-manual.md` (95 Q&As, verbatim). Josh edits it himself (FAQ-in-CMS plan): load it into the dev CMS `faq` document once the backend read is live. Link the placeholders once Josh agrees: "(CONTACT US FORM)" → `/contact`, "First Class Pass page – LINK TBD" → the Pass page, "Photo Submission page" → `/contribute`, "Photo Submission Terms and Conditions" → the Photo Submission Policy. **Hold the contact email** (CQ-7). Open review notes for Josh: browser troubleshooting text (games are app-only), no Military section, "Photo of the Day" naming (OI-05) |
+| WB-FAQ-06 | Flight Manual as the FAQ | Backlog. CQ-5 delivered 2026-11-30: `../../docs/flight-manual.md` (95 Q&As, verbatim); Josh edits it himself in the CMS `faq` document. **Edits decided 12-01, applied when it is loaded into the CMS** (the root Markdown stays verbatim): link the "LINK TBD" spots (Pass page, `/contribute`, the Photo Submission Policy) and "(CONTACT US FORM)" → `/contact`; drop "refresh the page / browser" (the games are app-only); add a short Military Aircraft Identifier section (text from Josh or for his approval; we don't write game rules); `atc@airplanegames.com` → `atc@playairplanegames.com`; "Photo of the Day" → "Plane of the Day". The load is a dev CMS write once the backend read is live |
 | WB-FAQ-04 | Account support | Partial: sign-in, reset and verification help in the auth screens; no support page or recovery workflow |
 | WB-FAQ-05 | Subscription information | Backlog; text from the client (CQ-1, CQ-5) |
 
-The client's marketplace and FAQ ask (2026-11-26) is in scope now. CQ-2 and CQ-5 were answered 2026-11-25/30 (see `feedback/client-questions-srs.md`); still open: CQ-1 (Pass price, provider, benefits), CQ-4 (web ads), CQ-7 (which inbox, mail service), CQ-8 (products, member-only items), CQ-9 (discounts).
+The client's marketplace and FAQ ask (2026-11-26) is in scope now. CQ-2 and CQ-5 were answered 2026-11-25/30; the rest was decided 2026-12-01 (no web ads, Stripe, Resend, one address). What remains is content from Josh: Q1/Q2 (Pass), Q15 (mailbox), Q16 (products), Q17 (Aviation Community), Q19 (discounts).
 
 ### 5.10 Contact us (WB-CON)
 
 | ID | Task | State |
 |---|---|---|
-| WB-CON-01 | Contact form | Backlog. Inbox `atc@playairplanegames.com` per Josh (CQ-7, 2026-11-25), but the Flight Manual says `atc@airplanegames.com`: **hold until Josh picks one**. Mail service not chosen (Resend suggested). Still needs a delivery path (website server or backend) |
+| WB-CON-01 | Contact form | Backlog. Decided (12-01): mail via **Resend under Josh's account** to `atc@playairplanegames.com` (**Q15** confirms the mailbox exists; two DNS records on the domain). Open: agree with the Backend which side sends the mail (website server or backend); the Resend key lives only on that side |
 | WB-CON-02 | General inquiries | Backlog, with WB-CON-01 |
 | WB-CON-03 | Support requests | Backlog, with WB-CON-01 |
 | WB-CON-04 | Partnership inquiries | Backlog, with WB-CON-01 |
@@ -1060,10 +1068,10 @@ The client's marketplace and FAQ ask (2026-11-26) is in scope now. CQ-2 and CQ-5
 | ID | Task | State |
 |---|---|---|
 | NFR-01 | Responsive desktop, tablet, mobile | Done for current pages (checked 320–1440 px, 2026-11-23) |
-| NFR-02 | Current major browsers | Partial: checked in Chromium only; real iOS Safari / Android Chrome not checked; browser list is OI-22 |
+| NFR-02 | Current major browsers | Target (B12, OI-22, 12-01): **the latest two versions of Chrome, Safari (iOS and macOS), Edge and Firefox**. Partial: checked in Chromium only so far |
 | NFR-03 | SEO structure | Partial: page titles, a site description, readable URLs. No `sitemap.xml`, `robots.txt`, per-page descriptions or Open Graph tags yet |
-| NFR-04 | Performance | Partial; no target (OI-22). Policy pages fixed 2026-11-25; nginx gzip and HTTP/2 open on the server; last Lighthouse (pre-Firebase) LCP 4.1 s |
-| NFR-05 | WCAG 2.1 AA | Ongoing practice (keyboard, focus, contrast per change); no full audit since the redesign |
+| NFR-04 | Performance | Target (B12, 12-01): **LCP ≤ 2.5 s on mobile**. Not met at the last measure: Lighthouse (pre-Firebase) LCP 4.1 s. Policy pages fixed 2026-11-25; nginx gzip and HTTP/2 open on the server. Measure on `dev.` once hosted |
+| NFR-05 | WCAG 2.1 AA | Target confirmed (B12, 12-01). Ongoing practice (keyboard, focus, contrast per change); no full audit since the redesign |
 
 ## Self-serve photographers and contract 0.33.0 (2026-11-26, Backend c0a2b62)
 

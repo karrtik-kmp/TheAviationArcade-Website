@@ -43,10 +43,14 @@ Start with README.md and docs/TASKS.md, then inspect actual Git status. Unity is
   base versions stay.)
 - Website scope follows the client proposal (`../docs/SRS.md` §5; user ruling 2026-11-26): the "sells nothing"
   and "no how to play" rules are retired. Allowed: First Class Pass information and member pages, subscription
-  purchase, an affiliate marketplace, partner directory, ad placements, FAQ with gameplay guides. Still binding:
-  no game is played in the browser; every product, partner, price, FAQ answer and guide comes from the client;
-  no web checkout until the payment design (SRS OI-21) is decided; open client questions are in
-  `docs/feedback/client-questions-srs.md`.
+  purchase, an affiliate marketplace, the "Aviation Community" directory, FAQ with gameplay guides. Still binding:
+  no game is played in the browser; every product, partner, price, FAQ answer and guide comes from the client.
+  Scope final (user 2026-12-01, `../docs/briefs/scope-final-2026-12-01.md`): web Pass purchase = Stripe Checkout +
+  Billing at the store price, entitlements via backend webhooks, built only once Josh sends prices and benefits
+  (questionnaire Q1/Q2); **no website ads at launch**; contact mail via Resend to `atc@playairplanegames.com`.
+  Names: "Plane of the Day", "Tail Identifier", "Military Aircraft Identifier". Marketing images use no airline
+  designs. Targets: LCP ≤ 2.5 s on mobile, the latest two versions of Chrome, Safari, Edge and Firefox, WCAG 2.1 AA.
+  Content still owed by Josh: `../docs/questionnaire-2026-12-01.md`.
 - Publishing is an Admin desk (its own repo). Demo content is nonpublishable; the demo account can't send
   photos here.
 - Preserve current Site identity and audience. Native Site source/version/deploy workflow applies
