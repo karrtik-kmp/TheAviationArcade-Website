@@ -47,7 +47,7 @@ Start with README.md and docs/TASKS.md, then inspect actual Git status. Unity is
   no game is played in the browser; every product, partner, price, FAQ answer and guide comes from the client.
   Scope final (user 2026-12-01, `../docs/briefs/scope-final-2026-12-01.md`): web Pass purchase = Stripe Checkout +
   Billing at the store price, entitlements via backend webhooks, built only once Josh sends prices and benefits
-  (questionnaire Q1/Q2); **no website ads at launch**; contact mail via Resend to `atc@playairplanegames.com`.
+  (questionnaire Q1/Q2); **no website ads at launch**; the contact form posts to the backend, which sends the mail over SMTP to `atc@playairplanegames.com` (D2, 2026-12-02; the website holds no mail credentials).
   Names: "Plane of the Day", "Tail Identifier", "Military Aircraft Identifier". Marketing images use no airline
   designs. Targets: LCP ≤ 2.5 s on mobile, the latest two versions of Chrome, Safari, Edge and Firefox, WCAG 2.1 AA.
   Content still owed by Josh: `../docs/questionnaire-2026-12-01.md`.
