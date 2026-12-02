@@ -8,7 +8,7 @@ Plane of the Day, the player area and the photographer area (`/contribute`).
 `admin.playairplanegames.com` / `dev.admin.playairplanegames.com` (decision I-1, 2026-11-13). This repo has
 no `/admin` pages or admin API; for staff accounts the account menu links to the Admin host.
 
-Product login uses **Firebase email/password and Google only**. Account controls include My account,
+Product login uses **Firebase email/password, Google and Apple** (Apple since 2026-11-27, Unity ADR-0006 amendment). Account controls include My account,
 the photo area, email verification, password reset and logout.
 
 ## Demo account

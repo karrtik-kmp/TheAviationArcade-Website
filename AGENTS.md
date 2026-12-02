@@ -18,7 +18,8 @@ Start with README.md and docs/TASKS.md, then inspect actual Git status. Unity is
 
 ## Durable boundaries
 
-- Product authentication is Firebase email/password and Google only. Hosting's private review
+- Product authentication is Firebase email/password, Google and Apple (Unity ADR-0006 amendment 2026-11-27;
+  the Admin keeps email/password and Google). Hosting's private review
   gate is separate; hosting headers must not authorize product actions.
 - Cloud project is `airplane-games-9fe1e` (ruling 2026-11-16; `airplane-games-auth-20261022` is retired and
   its accounts don't carry over). Local tests use `demo-airplane-games` only.
