@@ -89,6 +89,64 @@ captured draft base versions; SignOutPage's single-attempt dedupe.
 - Firebase SDK loads only on `AuthForm` and `AccountPage` (lazy import there).
 - No COOP header is added (popup close detection); noted in `SECURITY_REVIEW.md`.
 
+## From the Admin plan's review (2026-11-30)
+
+The Admin's plan (Admin `27f751a`) found these, and they apply here too:
+- **Start refusals only in `session-cookie` mode.** The D4 key checks and the D7 emulator refusals must not stop a
+  server running in `id-token` mode, otherwise live (still `id-token`) fails to start once S2 ships.
+- **Refuse `AUTH_SESSION_KIND=session-cookie` together with `ROLES_SOURCE=mock`.** With mock roles there is no
+  Backend answer to rely on for revocation (D3), so that combination refuses at start.
+- **Backend 401 in both places.** Treat a Backend 401 on the member's bearer as guest + cookie cleared in the roles
+  read (`lib/request/roles.ts`, today it maps every `BackendError` to `unavailable`) **and** in route handlers that
+  call the Backend (`dispatch` / media and role routes), not only in one of them. Route tests for each.
+- **Localhost cookie clash.** Cookies are per host, not per port: the website and Admin dev servers on `localhost`
+  both use `aa_session`. The Admin takes its own local cookie name; the website keeps `aa_session` and never clears
+  a cookie it didn't set. S7 adds: both dev servers on localhost at once keep separate sessions.
+- **Origin before principal.** `dispatch` calls `admit` before `sameOrigin` today (`lib/request/router.ts:93-94`):
+  move `sameOrigin` first for every non-GET, so a cross-origin request never triggers a Backend roles call or a
+  cookie clear. The session route keeps its own Origin checks. Test: cross-origin non-GET → 403 with no Backend call.
+- **Page renders fail closed with 503.** `AuthUnavailable` thrown from `currentPrincipal` (`lib/access.ts:25`) during a
+  render has no handler today and becomes a generic 500; map it to 503 + `Retry-After`. Test it.
+- **Packaging.** `firebase-admin` `14.5.1` exact in `dependencies` (not dev). Test that the server output keeps a
+  bare `firebase-admin/app|auth` import and no bundled copy. Smoke test: `npm run build:node`, start in
+  `session-cookie` mode with a fake key of the right shape, `/api/health` 200. Never introduce
+  `npm ci --omit=dev` (`vinext` is a devDependency the runtime needs).
+- **Stricter start checks.** Refuse a key file others can read (`mode & 0o007`). Refuse any `AUTH_SESSION_KIND`
+  other than unset, `id-token` or `session-cookie` (a typo must not fall back silently). Keep `startupProblems(env)`
+  pure; file checks go in a separate function taking a file reader, so the node-hosting tests stay hermetic.
+- **Rollback record.** Write down which cookie names each mode reads and clears, so a flip either way leaves nothing
+  stale. Record the sha of the last pre-session-cookie zip and keep a copy outside `releases/` (only the last 3
+  zips are kept).
+- **Start log** prints `AUTH_SESSION_KIND`, `client_email` and `private_key_id` on one line: the only way to see
+  which mode a site runs when dev and live share a zip.
+- **Session-cookie check:** its own `iat` ≤ now + 60 s bound, next to `exp − iat` ≤ 14 days.
+
+## Backend 0.35.0 facts (reported 2026-11-30)
+
+- **Nine routes take a session cookie:** `GET /v1/me/roles`, `POST /v1/me/roles/photographer`, `GET /v1/me/progress`,
+  `GET /v1/admin/media`, `GET /v1/admin/media/{id}`, `POST /v1/admin/media`, `POST /v1/admin/media/{id}/versions`,
+  `PATCH /v1/admin/media/{id}`, `PUT /v1/admin/media/{id}/rights`. That covers every Backend call the website makes
+  (`lib/request/media-routes.ts`, `roles.ts`; checked 2026-11-30). Any other route gives 401 for a cookie, so a
+  new website → Backend route needs a Backend release first.
+- Providers password, google.com, apple.com. Guest, linked-anonymous and `exp − iat` > 14 days give 401.
+- Revocation on every cookie request (3 s limit). Disabled, revoked or deleted gives 401. Google unreachable gives
+  **503 `auth_unavailable`, `Retry-After: 5`**; no Admin key at the Backend gives **503, `Retry-After: 60`** (not
+  401). Both are D3 "unavailable": keep the cookie. A good answer is cached ≤ 60 s, so a disable takes up to 60 s.
+- **Worst case ≈ 6 s** (daily key refresh plus lookup), normally ≤ 3 s or cached. Today's 4 s roles timeout would
+  503 about once a day, so in `session-cookie` mode S3 raises the website's Backend timeout to **7 s**; a timeout
+  still maps to 503, never guest.
+- OpenAPI: `Backend/docs/openapi.yaml` 0.35.0 (`firebaseSessionCookie` scheme). S2 vendors 0.35.0 (the website
+  vendors 0.33.0 today).
+- **0.36.0 (dev.api, Backend `ff56752`, reported 2026-12-02):** session cookies on every `/v1/admin/*` route except
+  `GET /v1/admin/me`. **24 h cap:** a cookie with `exp − iat` > 86,400 s (or unreadable) never carries `admin`;
+  admin-only routes answer 401, mixed routes 403. **Website effect:** under the website's 5-day cookie, a staff
+  account gets **403 on the photographer desk unless it also holds `photographer`**. S4 handles that 403 with copy
+  pointing to the one-time self-serve (`POST /v1/me/roles/photographer`), not a generic error; S7 adds a staff
+  account without `photographer` on the desk. S2 vendors 0.36.0 (not 0.35.0). ID tokens unchanged.
+- **Not yet:** the refresh-token brief (Admin only); the website doesn't need it.
+- Not yet tried with a real cookie on dev; the website's first dev sign-in in `session-cookie` mode confirms the
+  claims, signing key and revocation answer.
+
 ## Steps
 
 Rollout order: Backend S1 on dev → website on dev with `AUTH_SESSION_KIND=session-cookie` → S7 evidence on dev →
@@ -99,7 +157,7 @@ Backend S1 on prod → live key installed → flip live → live check. **Rollba
 |---|---|---|---|
 | S0 | user | Service account + custom role (D4), dev key, installed with the `install … 0640` command; `FIREBASE_ADMIN_SERVICE_ACCOUNT_FILE` in the dev env file. Backend credential for `getUser` per the brief | Key loads; logged `private_key_id` matches |
 | pre | website | Commit the Apple sign-in change (uncommitted today); `AGENTS.md` + TASKS say email/password, Google and Apple | Committed |
-| S1 | Backend | Brief: accept session cookies on the allowlist, revocation authority, fail closed | Release on dev; version reported |
+| S1 | Backend | Brief: accept session cookies on the allowlist, revocation authority, fail closed | **Done: API 0.35.0 live on dev.api, 2026-11-30** (Backend `d224124`, `696fe9e`; plan `Backend/docs/plans/session-cookies.md`). See "Backend 0.35.0 facts" below. Prod API not yet |
 | S2 | website | **Spike first:** `firebase-admin` 14.5.1 pinned exactly, external in the rsc/ssr builds (Vinext bundles everything by default), imported only as `firebase-admin/app` + `/auth` from a server-only `lib/firebase-admin.ts`; confirm the emulator implements `createSessionCookie` with unsigned session-issuer cookies and that `auth_time` behaves as expected. Stop and report if it needs more than marking it external. Then: settings (D4, D7, D10), session-cookie `jose` verifier sharing the claim rules, `.gitignore` for `*-firebase-adminsdk-*.json`, `service-account*.json`, `firebase-admin*.json` | Unit tests: both token kinds; ID-token key on a session cookie refused; key-fetch failure → unavailable; every D7 refusal on its own; D4 start refusals; no client chunk contains firebase-admin |
 | S3 | website | Session route (Target 3–4) behind D10; `resolvePrincipal` per D3; Backend 401 → guest + clear; invalid cookie cleared; `sameOrigin` for all non-GET (D6); cookie size check; structured logs (exchange outcome + error code + uid hash, a distinct `PERMISSION_DENIED` log, revocation timings); `/api/health` reports "admin credential loaded" without a network call | Route tests: stale `auth_time` 401; wrong provider; disabled/revoked; `getUser` and `createSessionCookie` network failure → 503 not 401; Backend 401 → guest; route without `mutation` flag still 403 cross-origin; oversize cookie refused |
 | S4 | website | Client per the section above; D8 copy and `ActionCodeSettings`; D9 IndexedDB cleanup | `npm run typecheck`, `npm test`, `npm run build`; unit test: changed `sessionKey` in a background refresh is an account change |
