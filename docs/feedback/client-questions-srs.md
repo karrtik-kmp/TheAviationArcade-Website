@@ -41,3 +41,8 @@ the work is planned as backlog in `../TASKS.md` (§5.5–§5.10).
 for the game-information pages. **Hold the Tail banner:** it says "Tail Spotter" (the game is Tail Identifier
 everywhere else), and it shows tails styled on American, Delta and United liveries. Both asked of Josh. The
 Military banner carries the working title.
+
+**Flight Manual gap (Admin session, 2026-12-02):** the Manual has no Military Aircraft Identifier section, though
+ruling A6 (12-01) adds one. Asked of Josh as **Q20** in `../../../docs/questionnaire-2026-12-01.md`: "send the
+Military Aircraft Identifier FAQ section (questions and answers), as for the other games, or approve ours." The
+Admin loads the Manual into the FAQ desk without it until then (Admin `docs/FAQ_FLIGHT_MANUAL.md`).
