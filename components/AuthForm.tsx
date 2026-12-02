@@ -5,6 +5,7 @@ import { flushSync } from "react-dom";
 import {
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
+  OAuthProvider,
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
@@ -44,10 +45,12 @@ function errorCopy(error: unknown, emulator = false) {
   if (code === "auth/weak-password")
     return "Choose a password with at least 8 characters.";
   if (code === "auth/invalid-email") return "Enter a valid email address.";
-  if (code === "auth/popup-closed-by-user")
-    return "Google sign-in was closed before it finished.";
+  if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request")
+    return "The sign-in window was closed before it finished.";
   if (code === "auth/popup-blocked")
-    return "Your browser blocked the Google sign-in window. Allow popups and try again.";
+    return "Your browser blocked the sign-in window. Allow popups and try again.";
+  if (code === "auth/account-exists-with-different-credential")
+    return "This email already signs in another way. Use that to sign in.";
   if (code === "auth/too-many-requests")
     return "Too many attempts. Wait a little and try again.";
   return "We couldn’t complete that request. Please try again.";
@@ -214,13 +217,21 @@ export function AuthForm({
     }
   }
 
-  async function onGoogle() {
+  async function onProvider(which: "google" | "apple") {
     if (!auth || configState !== "ready") return;
     setBusy(true);
     setError("");
     setNotice("");
-    const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: "select_account" });
+    let provider: GoogleAuthProvider | OAuthProvider;
+    if (which === "apple") {
+      // Sign in with Apple through Firebase (Services ID com.airplane.games.signin, ADR-0006 amendment 2026-11-27).
+      provider = new OAuthProvider("apple.com");
+      provider.addScope("email");
+      provider.addScope("name");
+    } else {
+      provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+    }
     try {
       const credential = await signInWithPopup(auth, provider);
       await finishSignIn(credential.user);
@@ -320,10 +331,19 @@ export function AuthForm({
         </p>
       )}
       {mode !== "reset" && <button
+        className="auth-apple"
+        type="button"
+        disabled={!configured || busy}
+        onClick={() => void onProvider("apple")}
+      >
+        {/* Apple's logo is Apple's artwork: add it from developer.apple.com/design/resources, never a redrawn copy. */}
+        <span className="auth-apple-label">Continue with Apple</span>
+      </button>}
+      {mode !== "reset" && <button
         className="auth-google"
         type="button"
         disabled={!configured || busy}
-        onClick={() => void onGoogle()}
+        onClick={() => void onProvider("google")}
       >
         {/* Google's standard "G" mark, unaltered, per the Sign in with Google branding guidelines. */}
         <svg className="auth-google-mark" viewBox="0 0 48 48" width="20" height="20" aria-hidden="true" focusable="false">

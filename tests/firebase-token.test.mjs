@@ -136,8 +136,23 @@ test("rejects malformed subjects and email addresses", async () => {
   );
 });
 
-test("accepts only password and Google as Firebase sign-in providers", async () => {
-  for (const provider of ["phone", "custom", "facebook.com", ""]) {
+test("accepts Apple sign-in, including an Apple private relay email", async () => {
+  const token = await sign({
+    firebase: { sign_in_provider: "apple.com" },
+    email: "abc123@privaterelay.appleid.com",
+    name: "",
+  });
+  const identity = await verifyFirebaseToken(
+    token,
+    { projectId, emulator: false },
+    resolver,
+  );
+  assert.equal(identity.email, "abc123@privaterelay.appleid.com");
+  assert.equal(identity.fullName, null);
+});
+
+test("accepts only password, Google and Apple as Firebase sign-in providers", async () => {
+  for (const provider of ["phone", "custom", "facebook.com", "Apple.com", "anonymous", ""]) {
     const token = await sign({ firebase: { sign_in_provider: provider } });
     await assert.rejects(
       verifyFirebaseToken(token, { projectId, emulator: false }, resolver),

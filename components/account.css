@@ -361,6 +361,46 @@
   border-color: rgba(142, 145, 143, 0.12);
   background: rgba(19, 19, 20, 0.38);
 }
+/* Sign in with Apple (Apple HIG): black on a light page, white on a dark one; same box as the Google button so
+   neither out-ranks the other. Apple sits above Google, 12px apart. */
+.auth-apple {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 40px;
+  margin-bottom: 12px;
+  padding: 0 12px;
+  border: 1px solid #000000;
+  border-radius: 4px;
+  background: #000000;
+  color: #ffffff;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: opacity 0.218s, transform 0.12s;
+}
+.auth-apple:hover:not(:disabled) {
+  opacity: 0.88;
+}
+.auth-apple:active:not(:disabled) {
+  transform: scale(0.99);
+}
+.auth-apple:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.auth-apple:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+[data-theme="dark"] .auth-apple {
+  border-color: #ffffff;
+  background: #ffffff;
+  color: #000000;
+}
 .auth-divider {
   display: flex;
   align-items: center;

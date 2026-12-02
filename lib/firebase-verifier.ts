@@ -72,7 +72,8 @@ function validateIdentity(
     typeof authTime !== "number" ||
     !Number.isFinite(authTime) ||
     authTime > now ||
-    (provider !== "password" && provider !== "google.com")
+    // Product logins (ADR-0006): email/password, Google and, since 2026-11-27, Apple. Same set as the Backend.
+    (provider !== "password" && provider !== "google.com" && provider !== "apple.com")
   ) {
     return invalidToken();
   }
