@@ -142,7 +142,7 @@ The Admin's plan (Admin `27f751a`) found these, and they apply here too:
   admin-only routes answer 401, mixed routes 403. **Website effect:** under the website's 5-day cookie, a staff
   account gets **403 on the photographer desk unless it also holds `photographer`**. S4 handles that 403 with copy
   pointing to the one-time self-serve (`POST /v1/me/roles/photographer`), not a generic error; S7 adds a staff
-  account without `photographer` on the desk. S2 vendors 0.36.0 (not 0.35.0). ID tokens unchanged.
+  account without `photographer` on the desk. The website vendors 0.37.0 since 2026-12-02. ID tokens unchanged.
 - **Not yet:** the refresh-token brief (Admin only); the website doesn't need it.
 - Not yet tried with a real cookie on dev; the website's first dev sign-in in `session-cookie` mode confirms the
   claims, signing key and revocation answer.
