@@ -15,6 +15,9 @@ MOCK_PHOTOGRAPHER_EMAILS=
 # Uncomment with ROLES_SOURCE=backend and a running Backend; unset, the player page says "Not connected".
 # GAME_API_BASE_URL=http://127.0.0.1:3000
 
+# Marketplace from the generated fixture (scripts/marketplace-fixture.py); unset = "coming soon".
+MARKETPLACE_SOURCE=fixture
+
 # Local development uses emulated R2 unless you explicitly opt into live Bunny.
 # For the separate Cloudflare/Bunny deployment, copy .dev.vars.cloudflare.example
 # to .dev.vars.cloudflare. Never copy these emulator settings into that file.

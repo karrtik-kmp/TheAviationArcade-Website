@@ -1,0 +1,123 @@
+/* The Marketplace pages (app/marketplace). Shared tokens, .btn, .breadcrumbs and .page-intro live in globals.css. */
+.marketplace .breadcrumbs {
+  flex-wrap: wrap;
+}
+.marketplace .breadcrumbs a {
+  color: inherit;
+}
+.affiliate-disclosure {
+  color: var(--muted);
+  font-size: 14px;
+  max-width: 70ch;
+}
+.mkt-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.mkt-categories {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+  padding: 0;
+  margin: 0 0 32px;
+  list-style: none;
+}
+.mkt-category {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.mkt-category h2 {
+  margin: 0 0 8px;
+  font-size: 22px;
+}
+.mkt-category ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Same look as the site's .text-link: ink text, brass underline (the red action colour fails contrast in dark). */
+.mkt-category li a,
+.mkt-card h2 a {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+  text-decoration-color: var(--brass);
+}
+.mkt-category li a {
+  display: inline-block;
+  padding: 10px 0;
+  font-weight: 500;
+}
+.mkt-category .soon {
+  margin: 0;
+  color: var(--muted);
+}
+.mkt-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 24px;
+  padding: 0;
+  margin: 0 0 32px;
+  list-style: none;
+}
+.mkt-card h2 {
+  margin: 12px 0 4px;
+  font-size: 20px;
+}
+.mkt-card h2 a {
+  color: var(--ink);
+}
+.mkt-card p {
+  margin: 0;
+  color: var(--muted);
+}
+.bookshop-frame {
+  display: block;
+  width: 100%;
+  max-width: 450px;
+  height: 268px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+}
+.mkt-pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 32px;
+}
+.mkt-pages a,
+.mkt-pages span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.mkt-pages [aria-current="page"] {
+  background: var(--ink);
+  color: var(--surface);
+}
+.mkt-product {
+  display: grid;
+  gap: 32px;
+  grid-template-columns: minmax(0, 450px) minmax(0, 1fr);
+  align-items: start;
+  margin-bottom: 48px;
+}
+@media (max-width: 899px) {
+  .mkt-product {
+    grid-template-columns: 1fr;
+  }
+}
+.mkt-product .btn {
+  margin: 8px 0 16px;
+}
