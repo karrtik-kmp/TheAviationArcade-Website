@@ -7,3 +7,4 @@ const reader = createMarketplaceReader({ baseUrl: () => setting("GAME_API_BASE_U
 export const getMarketplaceCategories = reader.categories;
 export const getMarketplacePage = reader.page;
 export const getMarketplaceProduct = reader.product;
+export const searchMarketplace = reader.search;

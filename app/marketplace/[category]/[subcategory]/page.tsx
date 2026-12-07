@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
-import { AffiliateDisclosure, BookshopFrame, MarketplaceCrumbs } from "@/components/Marketplace";
+import { AffiliateDisclosure, MarketplaceCrumbs, MarketplaceGrid, MarketplacePages, MarketplaceSearch } from "@/components/Marketplace";
 import { PublicShell } from "@/components/PublicShell";
-import { SiteLink as Link } from "@/components/SiteLink";
 import { getMarketplaceCategories, getMarketplacePage } from "@/lib/marketplace-server";
 
 export const dynamic = "force-dynamic";
@@ -13,9 +12,10 @@ type Props = {
 
 async function find(params: Props["params"]) {
   const { category, subcategory } = await params;
-  const cat = (await getMarketplaceCategories()).find((c) => c.slug === category);
+  const categories = await getMarketplaceCategories();
+  const cat = categories.find((c) => c.slug === category);
   const sub = cat?.subcategories.find((s) => s.slug === subcategory);
-  return cat && sub ? { cat, sub } : null;
+  return cat && sub ? { categories, cat, sub } : null;
 }
 
 export async function generateMetadata({ params }: Props) {
@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: Props) {
 export default async function MarketplaceListing({ params, searchParams }: Props) {
   const found = await find(params);
   if (!found) notFound();
-  const { cat, sub } = found;
+  const { categories, cat, sub } = found;
   const raw = (await searchParams).page;
   const requested = typeof raw === "string" && /^\d{1,4}$/.test(raw) ? Number(raw) : 1;
   const result = await getMarketplacePage(cat.slug, sub.slug, requested);
@@ -49,34 +49,9 @@ export default async function MarketplaceListing({ params, searchParams }: Props
           <AffiliateDisclosure />
         </header>
         <div className="wrap">
-          <ul className="mkt-grid">
-            {result.products.map((product) => (
-              <li key={product.slug} className="mkt-card">
-                <BookshopFrame product={product} />
-                <h2>
-                  <Link href={`/marketplace/item/${product.slug}`}>{product.title}</Link>
-                </h2>
-                <p>{product.author}</p>
-              </li>
-            ))}
-          </ul>
-          {pages > 1 && (
-            <nav className="mkt-pages" aria-label="Pages">
-              {Array.from({ length: pages }, (_, i) => i + 1).map((n) =>
-                n === result.page ? (
-                  <span key={n} aria-current="page">
-                    <span className="mkt-sr">Page </span>
-                    {n}
-                  </span>
-                ) : (
-                  <Link key={n} href={pageHref(n)}>
-                    <span className="mkt-sr">Page </span>
-                    {n}
-                  </Link>
-                ),
-              )}
-            </nav>
-          )}
+          <MarketplaceSearch categories={categories} within={`${cat.slug}/${sub.slug}`} />
+          <MarketplaceGrid products={result.products} />
+          <MarketplacePages page={result.page} pages={pages} href={pageHref} />
         </div>
       </main>
     </PublicShell>

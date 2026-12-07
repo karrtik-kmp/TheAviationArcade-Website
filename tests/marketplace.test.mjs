@@ -110,3 +110,18 @@ test("descriptions become plain paragraphs and outbound links are https only", (
   assert.equal(safeOutbound("javascript:alert(1)"), null);
   assert.equal(safeOutbound("https://bookshop.org/a/3052/9781452128993"), "https://bookshop.org/a/3052/9781452128993");
 });
+
+test("search sends q and the category filter to the backend; bad filters search everything", async () => {
+  const hit = { products: [book], page: 1, pageSize: 24, total: 1 };
+  const { fetch, calls } = backend({
+    "/v1/public/marketplace/products?page=1&pageSize=24&q=little+plane&category=books&subcategory=kids": [200, hit],
+    "/v1/public/marketplace/products?page=2&pageSize=24&category=books": [200, { ...hit, page: 2, total: 30 }],
+    "/v1/public/marketplace/products?page=1&pageSize=24&q=x": [200, hit],
+  });
+  const reader = createMarketplaceReader({ baseUrl: () => BASE, fetch });
+  assert.equal((await reader.search("  little plane ", "books/kids", 1)).total, 1);
+  assert.equal((await reader.search("", "books", 2)).page, 2);
+  assert.equal((await reader.search("x", "Books?a=1", 1)).total, 1);
+  assert.equal((await reader.search("x", "books/kids/extra", 1)).total, 1);
+  assert.equal(calls.length, 3);
+});

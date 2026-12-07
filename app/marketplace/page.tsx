@@ -1,5 +1,5 @@
 import { ComingSoonPage } from "@/components/ComingSoonPage";
-import { AffiliateDisclosure } from "@/components/Marketplace";
+import { AffiliateDisclosure, MarketplaceSearch } from "@/components/Marketplace";
 import { PublicShell } from "@/components/PublicShell";
 import { SiteLink as Link } from "@/components/SiteLink";
 import { CLIENT_CATEGORIES } from "@/lib/marketplace";
@@ -32,6 +32,7 @@ export default async function MarketplacePage() {
           <AffiliateDisclosure />
         </header>
         <div className="wrap">
+          <MarketplaceSearch categories={live} />
           <ul className="mkt-categories">
             {names.map((name) => {
               const category = live.find((c) => c.name === name);

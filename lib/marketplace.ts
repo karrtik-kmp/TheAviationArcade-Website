@@ -167,6 +167,23 @@ export function createMarketplaceReader(deps: MarketplaceDeps) {
     },
     product: async (slug: string): Promise<MarketplaceProduct | null> =>
       SLUG.test(slug) && slug.length <= 100 ? read(`products/${slug}`, parseProduct) : null,
+    /**
+     * Search (API 0.39.0): every word of `q` must appear in the title, author or description, server side.
+     * `within` is "", "<category>" or "<category>/<subcategory>"; anything else searches everything.
+     */
+    search: async (q: string, within: string, page: number): Promise<ProductPage> => {
+      const current = Number.isInteger(page) && page >= 1 && page <= 9999 ? page : 1;
+      const empty = { products: [], page: current, pageSize: PAGE_SIZE, total: 0 };
+      const [category, subcategory, extra] = within.split("/");
+      const query = new URLSearchParams({ page: String(current), pageSize: String(PAGE_SIZE) });
+      const text = q.trim().slice(0, 100);
+      if (text) query.set("q", text);
+      if (extra === undefined && category && SLUG.test(category)) {
+        query.set("category", category);
+        if (subcategory && SLUG.test(subcategory)) query.set("subcategory", subcategory);
+      }
+      return (await read(`products?${query}`, parsePage)) ?? empty;
+    },
   };
 }
 

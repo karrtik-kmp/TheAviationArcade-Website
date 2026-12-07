@@ -1,5 +1,6 @@
 import { SiteLink as Link } from "@/components/SiteLink";
-import { AFFILIATE_DISCLOSURE, bookshopFrameUrl, type MarketplaceProduct } from "@/lib/marketplace";
+import { AFFILIATE_DISCLOSURE, bookshopFrameUrl, type MarketplaceCategory, type MarketplaceProduct } from "@/lib/marketplace";
+import { sitePath } from "@/lib/paths";
 import "@/components/marketplace.css";
 
 /** Bookshop's own widget (cover, title, its price and buy link), lazy and fixed-size (M2). No script of ours. */
@@ -34,5 +35,77 @@ export function MarketplaceCrumbs({ trail }: { trail: [string, string?][] }) {
         </span>
       ))}
     </nav>
+  );
+}
+
+/** Plain GET form to /marketplace/search: works without JavaScript. `within` is "", "cat" or "cat/sub". */
+export function MarketplaceSearch({ categories, q = "", within = "" }: { categories: MarketplaceCategory[]; q?: string; within?: string }) {
+  return (
+    <form className="mkt-search" role="search" action={sitePath("/marketplace/search")} method="get">
+      <div className="field">
+        <label htmlFor="mkt-q">Search the Marketplace</label>
+        <input id="mkt-q" name="q" type="search" defaultValue={q} maxLength={100} autoComplete="off" />
+      </div>
+      <div className="field">
+        <label htmlFor="mkt-in">Category</label>
+        <select id="mkt-in" name="in" defaultValue={within}>
+          <option value="">All categories</option>
+          {categories.map((c) => (
+            <optgroup key={c.slug} label={c.name}>
+              <option value={c.slug}>All {c.name}</option>
+              {c.subcategories.map((s) => (
+                <option key={s.slug} value={`${c.slug}/${s.slug}`}>
+                  {s.name} ({s.count})
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+      </div>
+      <button type="submit" className="btn">
+        Search
+      </button>
+    </form>
+  );
+}
+
+/** Numbered page links; nothing when there is one page. */
+export function MarketplacePages({ page, pages, href }: { page: number; pages: number; href: (n: number) => string }) {
+  if (pages <= 1) return null;
+  return (
+    <nav className="mkt-pages" aria-label="Pages">
+      {page > 1 && <Link href={href(page - 1)}>Previous</Link>}
+      {Array.from({ length: pages }, (_, i) => i + 1).map((n) =>
+        n === page ? (
+          <span key={n} aria-current="page">
+            <span className="mkt-sr">Page </span>
+            {n}
+          </span>
+        ) : (
+          <Link key={n} href={href(n)}>
+            <span className="mkt-sr">Page </span>
+            {n}
+          </Link>
+        ),
+      )}
+      {page < pages && <Link href={href(page + 1)}>Next</Link>}
+    </nav>
+  );
+}
+
+/** The product cards grid used by listings and search. */
+export function MarketplaceGrid({ products }: { products: MarketplaceProduct[] }) {
+  return (
+    <ul className="mkt-grid">
+      {products.map((product) => (
+        <li key={product.slug} className="mkt-card">
+          <BookshopFrame product={product} />
+          <h2>
+            <Link href={`/marketplace/item/${product.slug}`}>{product.title}</Link>
+          </h2>
+          <p>{product.author}</p>
+        </li>
+      ))}
+    </ul>
   );
 }
