@@ -25,7 +25,6 @@ export const SETTING_KEYS = [
   "MOCK_ADMIN_EMAILS",
   "MOCK_PHOTOGRAPHER_EMAILS",
   "PROGRESS_SOURCE",
-  "MARKETPLACE_SOURCE",
   "SITE_SURFACE",
 ] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];

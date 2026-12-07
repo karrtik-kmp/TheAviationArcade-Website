@@ -1,7 +1,8 @@
 /**
  * The affiliate Marketplace (rulings 2026-11-25/26, brief docs/briefs/marketplace-bookshop-2026-12-04.md).
- * Products are the backend's public product view (Backend docs/plans/marketplace.md). Pure helpers here;
- * the data source is lib/marketplace-server.ts. Relative imports only (unit-tested with node --test).
+ * Products are the backend's public product view (Backend docs/plans/marketplace.md), read by
+ * createMarketplaceReader; lib/marketplace-server.ts wires it to GAME_API_BASE_URL. Relative imports only
+ * (unit-tested with node --test).
  */
 
 export type MarketplaceProduct = {
@@ -47,30 +48,125 @@ export const CLIENT_CATEGORIES = [
 export const AFFILIATE_DISCLOSURE =
   "Some links in the Aviation Marketplace may be affiliate links. Airplane Games may earn a commission when you make a qualifying purchase through one of these links, at no additional cost to you.";
 
-/** Categories and subcategories that have products, in first-seen order (the backend's sort order). */
-export function categoriesOf(products: MarketplaceProduct[]): MarketplaceCategory[] {
+const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const str = (v: unknown): v is string => typeof v === "string" && v.length > 0;
+const count = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0;
+const ref = (v: unknown): v is Record<string, unknown> & { slug: string; name: string } => isObject(v) && str(v.slug) && str(v.name);
+
+/** A `MarketplaceProduct` body (API 0.38.0), keeping only the fields the pages use; null when it doesn't match. */
+export function parseProduct(v: unknown): MarketplaceProduct | null {
+  if (!isObject(v) || !str(v.slug) || !str(v.title) || !str(v.author) || !str(v.description)) return null;
+  if (!ref(v.category) || !ref(v.subcategory) || !str(v.retailer) || !str(v.affiliateUrl)) return null;
+  const b = v.bookshop;
+  const bookshop = isObject(b) && str(b.affiliateId) && str(b.isbn) ? { affiliateId: b.affiliateId, isbn: b.isbn } : null;
+  return {
+    slug: v.slug,
+    title: v.title,
+    author: v.author,
+    category: { slug: v.category.slug, name: v.category.name },
+    subcategory: { slug: v.subcategory.slug, name: v.subcategory.name },
+    retailer: v.retailer,
+    affiliateUrl: v.affiliateUrl,
+    isbn: str(v.isbn) ? v.isbn : null,
+    bookshop,
+    description: v.description,
+    featured: v.featured === true,
+  };
+}
+
+/** `MarketplacePublicCategories` → categories; null when it doesn't match. */
+export function parseCategories(v: unknown): MarketplaceCategory[] | null {
+  if (!isObject(v) || !Array.isArray(v.categories)) return null;
   const out: MarketplaceCategory[] = [];
-  for (const { category, subcategory } of products) {
-    let cat = out.find((c) => c.slug === category.slug);
-    if (!cat) out.push((cat = { ...category, subcategories: [] }));
-    const sub = cat.subcategories.find((s) => s.slug === subcategory.slug);
-    if (sub) sub.count++;
-    else cat.subcategories.push({ ...subcategory, count: 1 });
+  for (const c of v.categories) {
+    if (!isObject(c) || !ref(c) || !Array.isArray(c.subcategories)) return null;
+    const subcategories = [];
+    for (const s of c.subcategories) {
+      if (!isObject(s) || !ref(s) || !count(s.count)) return null;
+      subcategories.push({ slug: s.slug, name: s.name, count: s.count });
+    }
+    out.push({ slug: c.slug, name: c.name, subcategories });
   }
   return out;
 }
 
-/** One page of a subcategory: featured first, then title (the backend's order). Page < 1 or not an integer → 1. */
-export function pageOf(products: MarketplaceProduct[], category: string, subcategory: string, page: number): ProductPage {
-  const all = products
-    .filter((p) => p.category.slug === category && p.subcategory.slug === subcategory)
-    .sort((a, b) => Number(b.featured) - Number(a.featured) || a.title.localeCompare(b.title));
-  const current = Number.isInteger(page) && page >= 1 ? page : 1;
+/** The products page body → ProductPage; null when it doesn't match. */
+export function parsePage(v: unknown): ProductPage | null {
+  if (!isObject(v) || !Array.isArray(v.products) || !count(v.page) || !count(v.pageSize) || !count(v.total)) return null;
+  if (v.pageSize < 1) return null;
+  const products = v.products.map(parseProduct);
+  if (products.some((p) => p === null)) return null;
+  return { products: products as MarketplaceProduct[], page: v.page, pageSize: v.pageSize, total: v.total };
+}
+
+export const MARKETPLACE_FRESH_MS = 60 * 1000;
+export const MARKETPLACE_STALE_MS = 24 * 60 * 60 * 1000;
+const TIMEOUT_MS = 2500;
+const MAX_ENTRIES = 500;
+
+export type MarketplaceDeps = {
+  /** The backend base URL (`GAME_API_BASE_URL`); undefined or "" = not connected (no products). */
+  baseUrl: () => string | undefined;
+  fetch?: typeof fetch;
+  now?: () => number;
+};
+
+/**
+ * Reads the backend's anonymous Marketplace routes (`GET /v1/public/marketplace/...`, API 0.38.0). All guests share
+ * the website server's per-IP budget, so each URL is cached in-process for 60 s; on failure (network, 429, 5xx,
+ * bad body) the last good copy is served for up to a day, and with none the page shows as empty / not found.
+ */
+export function createMarketplaceReader(deps: MarketplaceDeps) {
+  const now = deps.now ?? Date.now;
+  const cache = new Map<string, { value: unknown; okAt: number; checkAt: number }>();
+  const inFlight = new Map<string, Promise<void>>();
+
+  async function refresh<T>(url: string, parse: (body: unknown) => T | null) {
+    const entry = cache.get(url);
+    const keep = () => {
+      cache.set(url, { value: entry?.value, okAt: entry?.okAt ?? 0, checkAt: now() + MARKETPLACE_FRESH_MS });
+    };
+    let response: Response;
+    try {
+      response = await (deps.fetch ?? fetch)(url, {
+        headers: { Accept: "application/json" },
+        redirect: "manual",
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+    } catch {
+      return keep();
+    }
+    const value = response.status === 404 ? null : response.status === 200 ? parse(await response.json().catch(() => null)) : undefined;
+    if (value === undefined || (value === null && response.status !== 404)) return keep();
+    // shortcut: whole-cache reset past 500 URLs bounds memory from random slugs; fine at this traffic.
+    if (cache.size >= MAX_ENTRIES && !cache.has(url)) cache.clear();
+    cache.set(url, { value, okAt: now(), checkAt: now() + MARKETPLACE_FRESH_MS });
+  }
+
+  async function read<T>(path: string, parse: (body: unknown) => T | null): Promise<T | null> {
+    const base = deps.baseUrl();
+    if (!base) return null;
+    const url = `${base.replace(/\/+$/, "")}/v1/public/marketplace/${path}`;
+    if (now() >= (cache.get(url)?.checkAt ?? 0)) {
+      if (!inFlight.has(url)) inFlight.set(url, refresh(url, parse).finally(() => inFlight.delete(url)));
+      await inFlight.get(url);
+    }
+    const entry = cache.get(url);
+    return entry && now() - entry.okAt < MARKETPLACE_STALE_MS ? ((entry.value as T | null) ?? null) : null;
+  }
+
   return {
-    products: all.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE),
-    page: current,
-    pageSize: PAGE_SIZE,
-    total: all.length,
+    categories: async (): Promise<MarketplaceCategory[]> => (await read("categories", parseCategories)) ?? [],
+    page: async (category: string, subcategory: string, page: number): Promise<ProductPage> => {
+      const current = Number.isInteger(page) && page >= 1 && page <= 9999 ? page : 1;
+      const empty = { products: [], page: current, pageSize: PAGE_SIZE, total: 0 };
+      if (!SLUG.test(category) || !SLUG.test(subcategory)) return empty;
+      const query = new URLSearchParams({ category, subcategory, page: String(current), pageSize: String(PAGE_SIZE) });
+      return (await read(`products?${query}`, parsePage)) ?? empty;
+    },
+    product: async (slug: string): Promise<MarketplaceProduct | null> =>
+      SLUG.test(slug) && slug.length <= 100 ? read(`products/${slug}`, parseProduct) : null,
   };
 }
 
