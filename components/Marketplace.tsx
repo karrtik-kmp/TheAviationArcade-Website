@@ -94,15 +94,15 @@ export function MarketplacePages({ page, pages, href }: { page: number; pages: n
 }
 
 /** The product cards grid used by listings and search. */
-export function MarketplaceGrid({ products }: { products: MarketplaceProduct[] }) {
+export function MarketplaceGrid({ products, titleTag: Title = "h2" }: { products: MarketplaceProduct[]; titleTag?: "h2" | "h3" }) {
   return (
     <ul className="mkt-grid">
       {products.map((product) => (
         <li key={product.slug} className="mkt-card">
           <BookshopFrame product={product} />
-          <h2>
+          <Title>
             <Link href={`/marketplace/item/${product.slug}`}>{product.title}</Link>
-          </h2>
+          </Title>
           <p>{product.author}</p>
         </li>
       ))}

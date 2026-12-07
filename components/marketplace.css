@@ -18,44 +18,11 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.mkt-categories {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 16px;
-  padding: 0;
-  margin: 0 0 32px;
-  list-style: none;
-}
-.mkt-category {
-  padding: 20px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-.mkt-category h2 {
-  margin: 0 0 8px;
-  font-size: 22px;
-}
-.mkt-category ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
 /* Same look as the site's .text-link: ink text, brass underline (the red action colour fails contrast in dark). */
-.mkt-category li a,
-.mkt-card h2 a {
+.mkt-card :is(h2, h3) a {
   text-decoration: underline;
   text-underline-offset: 6px;
   text-decoration-color: var(--brass);
-}
-.mkt-category li a {
-  display: inline-block;
-  padding: 10px 0;
-  font-weight: 500;
-}
-.mkt-category .soon {
-  margin: 0;
-  color: var(--muted);
 }
 .mkt-grid {
   display: grid;
@@ -65,11 +32,11 @@
   margin: 0 0 32px;
   list-style: none;
 }
-.mkt-card h2 {
+.mkt-card :is(h2, h3) {
   margin: 12px 0 4px;
   font-size: 20px;
 }
-.mkt-card h2 a {
+.mkt-card :is(h2, h3) a {
   color: var(--ink);
 }
 .mkt-card p {
@@ -137,4 +104,86 @@
 .mkt-search .btn {
   min-height: 46px;
   padding-block: 0;
+}
+/* Polish (2026-12-07): even crumb separators, hover answers, description top-aligned. */
+.marketplace .breadcrumbs {
+  column-gap: 6px;
+}
+.mkt-card :is(h2, h3) a,
+.marketplace .breadcrumbs a {
+  transition: text-decoration-thickness 0.18s;
+}
+.mkt-card :is(h2, h3) a:hover,
+.marketplace .breadcrumbs a:hover {
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+}
+.mkt-pages a {
+  transition: background 0.18s;
+}
+.mkt-pages a:hover {
+  background: var(--panel);
+}
+.mkt-product .prose {
+  margin: 0;
+  padding: 0;
+}
+.mkt-product .prose p:first-child {
+  margin-top: 0;
+}
+/* Featured row and category buttons on /marketplace. */
+.mkt-section-title {
+  margin: 0 0 20px;
+  font-size: 30px;
+}
+.mkt-browse {
+  margin-bottom: 48px;
+}
+.mkt-browse-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.mkt-browse-row h3 {
+  margin: 0;
+  min-width: 160px;
+  font-size: 22px;
+}
+.mkt-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mkt-chips a {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-weight: 500;
+  transition:
+    background 0.18s,
+    border-color 0.18s;
+}
+.mkt-chips a:hover {
+  background: var(--panel);
+  border-color: var(--brass);
+}
+.mkt-chip-count {
+  color: var(--muted);
+  font-size: 13px;
+}
+.mkt-soon {
+  margin: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
 }
