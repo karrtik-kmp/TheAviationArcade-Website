@@ -1200,3 +1200,14 @@ empty loads; the unreachable state logs the browser's own line for the intended 
 **Not verified:** the hosted dev site (deploy is the user's step, and dev has no published photo yet), real signed
 Bunny CDN links, light theme, the 24 h stale path and the midnight fallback outside unit tests.
 
+
+## Dead Admin workspace CSS removed (2026-12-08)
+
+`app/globals.css` still held the Admin workspace styles from before the Admin split (sidebar, layout, tables, panels,
+stats, review panel). None of their classes is rendered by the website. Removed with PostCSS, rule by rule: 97 rules
+whose every selector names one of 30 classes no website source file uses (453 lines). Kept: `.admin-gate*`,
+`.skeleton`, `.photo-preview-label`, `.brand-*` and every public rule in the same media queries. Admin's own fixes
+(sidebar collapse, table scoping, heading and text sizes) are in the Admin repo, `756d134`, `0fa3237`, `fd92ae5`.
+Verification: `npm run build` complete; on the dev server the CSS no longer has `.admin-table` and still has
+`.admin-gate`; home at desktop, and `/contribute`, `/account`, `/faq`, `/marketplace`, `/plane-of-the-day` at 375 px
+render with no horizontal scroll. **Not verified:** the admin gate pages (no route rendered one locally), light theme.
