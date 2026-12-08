@@ -109,6 +109,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
             {[
               ...nav,
               ["/marketplace", "Marketplace"],
+              ["/aviation-community", "Aviation Community"],
               ["/faq", "FAQ"],
               ["/get-the-app", "App release details"],
             ].map(([href, label]) => (
@@ -130,6 +131,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
               <Link href="/contribute">Share a photo</Link>
               <Link href="/about">About</Link>
               <Link href="/marketplace">Marketplace</Link>
+              <Link href="/aviation-community">Aviation Community</Link>
               <Link href="/faq">FAQ</Link>
               <Link href="/contact">Contact</Link>
               {/* Only the server's staff check shows the way in; the Admin guards itself regardless. */}

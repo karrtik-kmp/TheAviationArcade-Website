@@ -5,12 +5,16 @@ import {
   Camera,
   Medal,
 } from "@phosphor-icons/react/dist/ssr";
+import { Suspense } from "react";
+import { CommunityFeatured } from "@/components/CommunityFeatured";
 import { PublicShell } from "@/components/PublicShell";
 import { GameCard } from "@/components/Games";
 import { Featured } from "@/components/Featured";
 import { games, photographer, photographerUrl } from "@/lib/catalog";
 import { sitePath } from "@/lib/paths";
 import { pageMetadata, SITE_DESCRIPTION } from "@/lib/seo";
+/** The featured Aviation Community section reads the backend per request (cached 60 s in-process). */
+export const dynamic = "force-dynamic";
 const homeTitle = "Airplane Games | The Aviation Arcade";
 /** Absolute title: the root layout's template would add a second "| Airplane Games" suffix. */
 export const metadata = {
@@ -168,6 +172,9 @@ export default function Home() {
             <Featured compact />
           </div>
         </section>
+        <Suspense fallback={null}>
+          <CommunityFeatured />
+        </Suspense>
         <section className="wrap section">
           <div className="community">
             {/* Client placeholder photograph (2026-11-23); the final banner image is to come. */}

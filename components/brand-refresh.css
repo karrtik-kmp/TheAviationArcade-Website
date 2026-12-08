@@ -387,3 +387,70 @@
     justify-self: start;
   }
 }
+
+/* Aviation Community (app/aviation-community, homepage featured section) */
+.community-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.community-group + .community-group {
+  margin-top: 40px;
+}
+.community-entry {
+  scroll-margin-top: 96px;
+  border-left: 3px solid var(--brass);
+  background: var(--panel);
+  padding: 16px 20px;
+  margin-top: 24px;
+  overflow-wrap: anywhere;
+}
+.community-featured {
+  display: inline-block;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--brass);
+}
+.community-entry h3 {
+  font-size: 24px;
+  margin: 0 0 8px;
+}
+.community-entry p {
+  margin: 8px 0;
+}
+.community-links {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+.community-links a {
+  display: inline-block;
+  min-height: 44px;
+  line-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--brass);
+  font-weight: 500;
+}
+.community-links a:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.community-home .community-entry {
+  margin-top: 0;
+}
+.community-home-list {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  margin-top: 24px;
+}
