@@ -13,7 +13,8 @@ function toneFor(game: Game) {
       ? "teal"
       : "navy";
 }
-export function GameVisual({ game }: { game: Game }) {
+/** `priority`: the visual is above the fold and likely the LCP, so load it eagerly and first. */
+export function GameVisual({ game, priority = false }: { game: Game; priority?: boolean }) {
   // The client's 16:9 banners (WB-GAM-06) carry the game title and logo to the edges: shown whole, no roundel.
   const banner = game.image?.startsWith("/media/games/banner-");
   return (
@@ -32,7 +33,8 @@ export function GameVisual({ game }: { game: Game }) {
           alt={game.imageAlt}
           width="960"
           height={banner ? "540" : "640"}
-          loading="lazy"
+          loading={priority ? "eager" : "lazy"}
+          fetchPriority={priority ? "high" : undefined}
         />
       ) : (
         <span className="game-radar" aria-hidden="true" />
@@ -54,14 +56,16 @@ export function GameVisual({ game }: { game: Game }) {
 export function GameCard({
   game,
   teaser,
+  priority = false,
 }: {
   game: Game;
   teaser?: { title: string; text: string };
+  priority?: boolean;
 }) {
   return (
     <article className="game-card">
       <Link href={`/games/${game.slug}`}>
-        <GameVisual game={game} />
+        <GameVisual game={game} priority={priority} />
         <div className="game-card-copy">
           <div>
             <h3>{game.name}</h3>
@@ -113,8 +117,8 @@ export function Catalog() {
       </p>
       {visible.length ? (
         <div className="game-grid">
-          {visible.map((g) => (
-            <GameCard key={g.id} game={g} />
+          {visible.map((g, i) => (
+            <GameCard key={g.id} game={g} priority={i === 0} />
           ))}
         </div>
       ) : (

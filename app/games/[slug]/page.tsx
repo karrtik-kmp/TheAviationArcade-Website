@@ -42,7 +42,7 @@ export default async function GamePage({
         </header>
         <section className="wrap detail-layout">
           <div>
-            <GameVisual game={game} />
+            <GameVisual game={game} priority />
             <div className="info-note">
               {game.status}. Release details will appear here when the game is
               available in a public app release.

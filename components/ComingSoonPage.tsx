@@ -42,6 +42,7 @@ export function ComingSoonPage({
             alt="A Boeing 747-8F photographed by Josh M"
             width="1600"
             height="1068"
+            fetchPriority="high"
           />
         </section>
       </main>
