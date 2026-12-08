@@ -144,11 +144,15 @@ export function AccountSessionProvider({
       if (active.current && !stale()) {
         confirmedFirebaseUid.current = next.user ? firebaseUid : null;
         lastConfirmed.current = Date.now();
-        writeCache({
-          account: next,
-          uid: confirmedFirebaseUid.current,
-          at: lastConfirmed.current,
-        });
+        // During sign-out the server can still answer with the old user while Firebase has
+        // none: show it for this page, but never save an account that disagrees with Firebase.
+        if (!!next.user === (firebaseUid !== null))
+          writeCache({
+            account: next,
+            uid: confirmedFirebaseUid.current,
+            at: lastConfirmed.current,
+          });
+        else writeCache(null);
         setAccount(next);
         setState("ready");
       }
