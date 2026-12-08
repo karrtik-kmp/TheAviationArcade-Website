@@ -361,8 +361,10 @@ async function main() {
         url: url.origin,
         resourceType: route.request().resourceType(),
       };
+      // Google's SDK script, and the client's Usercentrics cookie consent on every page (since 11-24).
       if (
-        url.hostname === "apis.google.com" &&
+        (url.hostname === "apis.google.com" ||
+          url.hostname.endsWith(".usercentrics.eu")) &&
         request.resourceType === "script"
       )
         expectedBlockedRequests.push(request);
@@ -958,7 +960,7 @@ try {
   ).length;
   const failed = results.filter((result) => result.status === "failed").length;
   console.log(
-    `Result: ${passed} passed, ${skipped} skipped, ${failed} failed; ${expectedBlockedRequests.length} Google SDK script request(s) blocked before network access.`,
+    `Result: ${passed} passed, ${skipped} skipped, ${failed} failed; ${expectedBlockedRequests.length} expected third-party script request(s) (Google SDK, cookie consent) blocked before network access.`,
   );
   console.log(`Evidence: ${evidencePath}`);
 }

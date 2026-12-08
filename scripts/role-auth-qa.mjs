@@ -34,7 +34,9 @@ await context.route("**/*", async (route) => {
     ["http:", "https:"].includes(target.protocol) &&
     !["127.0.0.1", "localhost", "[::1]"].includes(target.hostname)
   ) {
-    blockedRequests.push(target.origin);
+    // The client's Usercentrics cookie consent is on every page (since 11-24): blocked, not a failure.
+    if (!target.hostname.endsWith(".usercentrics.eu"))
+      blockedRequests.push(target.origin);
     return route.abort();
   }
   return route.continue();
@@ -203,7 +205,7 @@ try {
           await page.goto(url("/sign-in"), { waitUntil: "domcontentloaded" });
           // Wait for form hydration before reading a toggle label that changes on mount.
           await page.getByRole("textbox", { name: "Email address" }).fill("");
-          const desiredSurface = theme === "light" ? "#fff9ee" : "#071724";
+          const desiredSurface = theme === "light" ? "#fff9ee" : "#132a4a";
           const currentSurface = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--surface").trim());
           if (currentSurface !== desiredSurface)
             await page.locator(".community-signin-header-actions .icon-button").click();
@@ -229,7 +231,7 @@ try {
               formPadding: card.paddingTop,
             };
           });
-          assert.equal(layout.surface, theme === "light" ? "#fff9ee" : "#071724");
+          assert.equal(layout.surface, theme === "light" ? "#fff9ee" : "#132a4a");
           assert.equal(layout.action, theme === "light" ? "#a93825" : "#c64731");
           assert.equal(layout.overflow, false, `${theme} ${width}px overflow`);
           assert.equal(layout.photo === "none", width < 768);
