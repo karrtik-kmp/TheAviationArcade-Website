@@ -1,10 +1,11 @@
 /**
  * The published FAQ from the game backend (`GET /v1/public/faq`, contract 0.33.0, `FaqPublic`).
- * Tokenless: the website's server asks on behalf of every guest, so all guests share one per-IP budget.
+ * Tokenless: the website's server asks on behalf of every guest and forwards the visitor's IP (lib/visitor-ip.ts).
  * One in-process cache: fresh for 60 s (one request in flight), the last good copy is served for up to a day
  * when the backend fails or answers 429, and a body that doesn't match the contract counts as a failure.
  * Relative imports only (unit-tested with node --test).
  */
+import { publicReadHeaders } from "./visitor-ip.ts";
 
 export type FaqEntry = { id: string; question: string; answer: string };
 export type FaqCategory = { id: string; title: string; entries: FaqEntry[] };
@@ -74,6 +75,8 @@ export type FaqDeps = {
   fetch?: typeof fetch;
   now?: () => number;
   timeoutMs?: number;
+  /** The visitor's IP, forwarded so the backend's per-IP limit counts each visitor (lib/visitor-ip.ts). */
+  clientIp?: () => Promise<string | undefined>;
 };
 
 type Known = { kind: "faq"; faq: Faq; etag: string | null; okAt: number } | { kind: "none" };
@@ -96,7 +99,7 @@ export function createFaqCache(deps: FaqDeps) {
     let response: Response;
     try {
       response = await fetchImpl(`${baseUrl.replace(/\/+$/, "")}/v1/public/faq`, {
-        headers: { Accept: "application/json", ...(etag ? { "If-None-Match": etag } : {}) },
+        headers: publicReadHeaders(await deps.clientIp?.(), etag ? { "If-None-Match": etag } : {}),
         redirect: "manual",
         signal: AbortSignal.timeout(deps.timeoutMs ?? FAQ_TIMEOUT_MS),
       });

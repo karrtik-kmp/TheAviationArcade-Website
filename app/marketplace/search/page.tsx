@@ -23,7 +23,7 @@ export default async function MarketplaceSearchPage({ searchParams }: Props) {
   const rawPage = one(params.page);
   const requested = /^\d{1,4}$/.test(rawPage) ? Math.max(1, Number(rawPage)) : 1;
 
-  const [categories, result] = await Promise.all([getMarketplaceCategories(), searchMarketplace(q, within, requested)]);
+  const [categories, result] = await Promise.all([getMarketplaceCategories(), searchMarketplace(one(params.q), within, requested)]);
   const pages = Math.max(1, Math.ceil(result.total / result.pageSize));
   if (requested > pages) notFound();
   const href = (n: number) => {

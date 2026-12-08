@@ -1,7 +1,7 @@
 /**
  * Today's Plane of the Day from the game backend (`GET /v1/public/plane-of-the-day`, contract 0.33.0, schemas
  * `PlaneOfTheDay`, `PublicFeature`, `ImageRef`, `MediaLicence`). Anonymous: the website's server asks on behalf of
- * every guest, so all guests share one per-IP budget.
+ * every guest and forwards the visitor's IP (lib/visitor-ip.ts).
  *
  * One in-process cache keyed by the viewer's calendar day (not the time zone: hundreds of zones map to two or
  * three live days). Per day: one request in flight and a 60 s fresh window. Signed image links live for hours
@@ -12,6 +12,7 @@
  * `instagram` is checked and dropped: it is not gated on the photographer's display consent yet (WB-HOM-05).
  * Relative imports only (unit-tested with node --test).
  */
+import { publicReadHeaders } from "./visitor-ip.ts";
 
 export type PotdLicence = {
   credit: string | null;
@@ -154,6 +155,8 @@ export type PotdDeps = {
   fetch?: typeof fetch;
   now?: () => number;
   timeoutMs?: number;
+  /** The visitor's IP, forwarded so the backend's per-IP limit counts each visitor (lib/visitor-ip.ts). */
+  clientIp?: () => Promise<string | undefined>;
 };
 
 type Entry = {
@@ -183,7 +186,7 @@ export function createPlaneOfTheDayCache(deps: PotdDeps) {
     let response: Response;
     try {
       response = await fetchImpl(url, {
-        headers: { Accept: "application/json" },
+        headers: publicReadHeaders(await deps.clientIp?.()),
         redirect: "manual",
         signal: AbortSignal.timeout(deps.timeoutMs ?? POTD_TIMEOUT_MS),
       });

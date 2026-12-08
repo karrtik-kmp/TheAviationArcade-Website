@@ -4,6 +4,7 @@
  * createMarketplaceReader; lib/marketplace-server.ts wires it to GAME_API_BASE_URL. Relative imports only
  * (unit-tested with node --test).
  */
+import { publicReadHeaders } from "./visitor-ip.ts";
 
 export type MarketplaceProduct = {
   slug: string;
@@ -110,11 +111,13 @@ export type MarketplaceDeps = {
   baseUrl: () => string | undefined;
   fetch?: typeof fetch;
   now?: () => number;
+  /** The visitor's IP, forwarded so the backend's per-IP limit counts each visitor (lib/visitor-ip.ts). */
+  clientIp?: () => Promise<string | undefined>;
 };
 
 /**
- * Reads the backend's anonymous Marketplace routes (`GET /v1/public/marketplace/...`, API 0.38.0). All guests share
- * the website server's per-IP budget, so each URL is cached in-process for 60 s; on failure (network, 429, 5xx,
+ * Reads the backend's anonymous Marketplace routes (`GET /v1/public/marketplace/...`, API 0.38.0), forwarding the
+ * visitor's IP for the backend's per-IP limit. Each URL is cached in-process for 60 s; on failure (network, 429, 5xx,
  * bad body) the last good copy is served for up to a day, and with none the page shows as empty / not found.
  */
 export function createMarketplaceReader(deps: MarketplaceDeps) {
@@ -122,15 +125,24 @@ export function createMarketplaceReader(deps: MarketplaceDeps) {
   const cache = new Map<string, { value: unknown; okAt: number; checkAt: number }>();
   const inFlight = new Map<string, Promise<void>>();
 
+  /** Re-inserts, so the Map's order is oldest-written first and pages people keep reading stay at the young end. */
+  function put(url: string, value: unknown, okAt: number) {
+    cache.delete(url);
+    // shortcut: drops the least recently refreshed of 500 URLs; random search URLs can still push out a quiet page's
+    // stale copy. Upgrade to a separate search cache if that shows up.
+    if (cache.size >= MAX_ENTRIES) cache.delete(cache.keys().next().value!);
+    cache.set(url, { value, okAt, checkAt: now() + MARKETPLACE_FRESH_MS });
+  }
+
   async function refresh<T>(url: string, parse: (body: unknown) => T | null) {
     const entry = cache.get(url);
-    const keep = () => {
-      cache.set(url, { value: entry?.value, okAt: entry?.okAt ?? 0, checkAt: now() + MARKETPLACE_FRESH_MS });
-    };
+    // A failure with nothing cached is remembered (one try a minute) only while there is room: failed random URLs
+    // never push out a good copy.
+    const keep = () => void ((entry || cache.size < MAX_ENTRIES) && put(url, entry?.value, entry?.okAt ?? 0));
     let response: Response;
     try {
       response = await (deps.fetch ?? fetch)(url, {
-        headers: { Accept: "application/json" },
+        headers: publicReadHeaders(await deps.clientIp?.()),
         redirect: "manual",
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
@@ -139,9 +151,7 @@ export function createMarketplaceReader(deps: MarketplaceDeps) {
     }
     const value = response.status === 404 ? null : response.status === 200 ? parse(await response.json().catch(() => null)) : undefined;
     if (value === undefined || (value === null && response.status !== 404)) return keep();
-    // shortcut: whole-cache reset past 500 URLs bounds memory from random slugs; fine at this traffic.
-    if (cache.size >= MAX_ENTRIES && !cache.has(url)) cache.clear();
-    cache.set(url, { value, okAt: now(), checkAt: now() + MARKETPLACE_FRESH_MS });
+    put(url, value, now());
   }
 
   async function read<T>(path: string, parse: (body: unknown) => T | null): Promise<T | null> {
@@ -176,12 +186,15 @@ export function createMarketplaceReader(deps: MarketplaceDeps) {
       const empty = { products: [], page: current, pageSize: PAGE_SIZE, total: 0 };
       const [category, subcategory, extra] = within.split("/");
       const query = new URLSearchParams({ page: String(current), pageSize: String(PAGE_SIZE) });
-      const text = q.trim().slice(0, 100);
+      const text = q.trim();
+      // Over-long text, or neither text nor a category, is not worth a backend call or a cache entry.
+      if (text.length > 100) return empty;
       if (text) query.set("q", text);
       if (extra === undefined && category && SLUG.test(category)) {
         query.set("category", category);
         if (subcategory && SLUG.test(subcategory)) query.set("subcategory", subcategory);
       }
+      if (!query.has("q") && !query.has("category")) return empty;
       return (await read(`products?${query}`, parsePage)) ?? empty;
     },
   };

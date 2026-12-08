@@ -125,3 +125,48 @@ test("search sends q and the category filter to the backend; bad filters search 
   assert.equal((await reader.search("x", "books/kids/extra", 1)).total, 1);
   assert.equal(calls.length, 3);
 });
+
+test("empty or over-long search text without a category never calls the backend", async () => {
+  const { fetch, calls } = backend({});
+  const reader = createMarketplaceReader({ baseUrl: () => BASE, fetch });
+  assert.equal((await reader.search("   ", "", 1)).total, 0);
+  assert.equal((await reader.search("x".repeat(101), "books", 1)).total, 0);
+  assert.equal(calls.length, 0);
+});
+
+test("past 500 URLs only the oldest is dropped; the other 500 keep their fallback copies", async () => {
+  let t = 0;
+  let down = false;
+  const calls = [];
+  const fetch = async (url) => {
+    calls.push(url);
+    if (down) return new Response("{}", { status: 429 });
+    return new Response(JSON.stringify({ ...book, slug: url.split("/").pop() }), { status: 200 });
+  };
+  const reader = createMarketplaceReader({ baseUrl: () => BASE, fetch, now: () => t });
+  for (let i = 0; i <= 500; i++) await reader.product(`book-${i}`);
+  t += MARKETPLACE_FRESH_MS;
+  down = true;
+  assert.equal(await reader.product("book-0"), null);
+  for (let i = 1; i <= 500; i++) assert.equal((await reader.product(`book-${i}`))?.slug, `book-${i}`);
+});
+
+test("public reads forward the visitor IP from X-Real-IP, never the visitor's own X-Forwarded-For", async () => {
+  const { visitorIp } = await import("../lib/visitor-ip.ts");
+  const request = new Headers({ "X-Real-IP": "203.0.113.7", "X-Forwarded-For": "1.2.3.4" });
+  assert.equal(visitorIp(request), "203.0.113.7");
+  assert.equal(visitorIp(new Headers({ "X-Forwarded-For": "1.2.3.4" })), undefined);
+  assert.equal(visitorIp(new Headers({ "X-Real-IP": "evil, 1.2.3.4" })), undefined);
+
+  const seen = [];
+  const fetch = async (_url, init) => {
+    seen.push(init.headers);
+    return new Response(JSON.stringify(categories), { status: 200 });
+  };
+  const reader = createMarketplaceReader({ baseUrl: () => BASE, fetch, clientIp: async () => visitorIp(request) });
+  await reader.categories();
+  assert.equal(seen[0]["X-Forwarded-For"], "203.0.113.7");
+  const anonymous = createMarketplaceReader({ baseUrl: () => BASE, fetch });
+  await anonymous.categories();
+  assert.equal(seen[1]["X-Forwarded-For"], undefined);
+});

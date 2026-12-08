@@ -194,3 +194,11 @@ test("concurrent requests share one backend call", async () => {
   assert.equal(calls, 1);
   assert.ok(results.every((r) => r.state === "published"));
 });
+
+test("the FAQ read forwards the visitor IP", async () => {
+  const backend = fakeBackend([json(200, doc())]);
+  const getFaq = createFaqCache({ baseUrl: () => "http://api.test", fetch: backend.fetch, clientIp: async () => "203.0.113.7" });
+  await getFaq();
+  assert.equal(backend.calls[0].headers["X-Forwarded-For"], "203.0.113.7");
+  assert.equal(backend.calls[0].headers.Accept, "application/json");
+});

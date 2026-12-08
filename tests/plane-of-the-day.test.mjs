@@ -347,3 +347,10 @@ test("/api/featured: empty is 200; unavailable is 503; an unknown zone is 422; a
 test("the old image route is gone", async () => {
   assert.ok(!routes.some((r) => r.path.startsWith("photos")));
 });
+
+test("the Plane of the Day read forwards the visitor IP", async () => {
+  const backend = fakeBackend([json(200, body())]);
+  const get = cacheWith(backend, clock(), { clientIp: async () => "2001:db8::1" });
+  await get("UTC", "2026-11-27");
+  assert.equal(backend.calls[0].init.headers["X-Forwarded-For"], "2001:db8::1");
+});
