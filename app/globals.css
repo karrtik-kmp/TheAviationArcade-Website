@@ -1791,3 +1791,15 @@ button:active,
     column-gap: 16px;
   }
 }
+
+/* Contact honeypot: off-screen, not display:none (bots still see it). */
+.contact-trap {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.notice ul {
+  margin: 8px 0 0 20px;
+}

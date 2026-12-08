@@ -1057,11 +1057,11 @@ The client's marketplace and FAQ ask (2026-11-26) is in scope now. CQ-2 and CQ-5
 
 | ID | Task | State |
 |---|---|---|
-| WB-CON-01 | Contact form | Backlog. Decided (D2, 2026-12-02, replaces the 12-01 Resend plan): the **website sends no mail** and holds no mail credentials. The form posts to a new backend route; the backend sends over SMTP with Josh's account to `atc@playairplanegames.com` and logs each message (kept 12 months). The website validates on the client for usability; the backend's validation and per-IP rate limit are authoritative, and the form shows its refusals (400/429 with Retry-After). Waits on the backend route in the contract and Josh's SMTP details (**Q15**) |
-| WB-CON-02 | General inquiries | Backlog, with WB-CON-01 |
-| WB-CON-03 | Support requests | Backlog, with WB-CON-01 |
-| WB-CON-04 | Partnership inquiries | Backlog, with WB-CON-01 |
-| WB-CON-05 | Spam resistance (rate limits per IP and account, server validation) | Backend-owned (D2): per-IP rate limit and validation on the backend route. If the website server forwards the post, the backend must see the real client IP (forwarded header from our server only) or every guest shares one budget, as with the public reads (hosting I-6). No CAPTCHA chosen |
+| WB-CON-01 | Contact form | Done 2026-12-08 (T24), not deployed. `/contact` posts through a server action (`app/contact/actions.ts`) to `POST /v1/public/contact` (Backend 0.44.0), forwarding the visitor IP like the public reads. No Authorization header. The website sends no mail and logs nothing typed. Works without JS: the page re-renders with the answer and the typed values, and nothing goes in the URL. With JS there is no reload, and focus moves to the message box. 201 and 202 show the same thanks. A backend 422 marks each named field with its rule. 429 gives "try again in N minutes" from Retry-After. Anything else gives a generic retry message, and nothing typed is lost. Honeypot `website` is off-screen, `tabindex=-1` and `aria-hidden`, and is forwarded as given. No backend configured → "isn't available right now". Fixed in review: with JS, the category reverted to the first option after an answer (React form reset), so the form now remounts per answer. Verified 12-08 on the built Node server against a fake backend, with and without JS, at 320 px: sent, 429, backend 422 and local email error; values and category kept; IP forwarded; no overflow. `tests/contact.test.mjs`, `npm test` 322/322, build. Not run against the real backend (dev answers 202 until Josh's SMTP details arrive) |
+| WB-CON-02 | General inquiries | Done with WB-CON-01: category "General" |
+| WB-CON-03 | Support requests | Done with WB-CON-01: category "Support" |
+| WB-CON-04 | Partnership inquiries | Done with WB-CON-01: category "Partnership" |
+| WB-CON-05 | Spam resistance (rate limits per IP and account, server validation) | Backend-owned (D2): 5 per IP per hour, 200 per hour for all visitors, validation and honeypot. The website forwards the visitor IP (nginx `X-Real-IP` only), mirrors the validation for usability and shows 429 with Retry-After. No CAPTCHA |
 
 ### 5.11 Community (WB-COM)
 

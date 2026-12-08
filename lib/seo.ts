@@ -60,6 +60,7 @@ export function sitemapPaths(): string[] {
     "/plane-of-the-day",
     "/plane-of-the-day/archive",
     "/faq",
+    "/contact",
     "/marketplace",
     "/contribute",
     ...infoSlugs.map((s) => `/${s}`),
