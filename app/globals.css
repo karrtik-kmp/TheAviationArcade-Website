@@ -1158,15 +1158,24 @@ button:active,
 .reveal {
   animation: reveal 0.65s ease both;
 }
+/* Movement only: an element whose first paint is at opacity 0 never counts as LCP, so the hero was skipped (NFR-04). */
 @keyframes reveal {
   from {
-    opacity: 0;
     transform: translateY(12px);
   }
   to {
-    opacity: 1;
     transform: translateY(0);
   }
+}
+/* A wide banner photo under a page title, large enough to be the first-visit LCP instead of the cookie banner. */
+.intro-photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1280 / 410;
+  object-fit: cover;
+  border-radius: 16px;
+  margin-top: 28px;
 }
 .skeleton {
   height: 64px;
