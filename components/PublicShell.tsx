@@ -3,7 +3,7 @@ import { SiteLink as Link } from "@/components/SiteLink";
 import { AdminWorkspaceLink } from "@/components/AdminWorkspaceLink";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Sun, Moon, List, X, ArrowUpRight } from "@phosphor-icons/react";
 import { AccountControl } from "@/components/AccountControl";
 import { useAccountSession } from "@/components/AccountSession";
@@ -12,11 +12,12 @@ import { sitePath } from "@/lib/paths";
 import { legalPages } from "@/lib/legal";
 import { CookieSettingsButton } from "@/components/PolicyEmbed";
 export function Brand() {
+  // The name keeps the visible text, in order (WCAG 2.5.3 Label in Name).
   return (
-    <Link href="/" className="brand" aria-label="Airplane Games home">
+    <Link href="/" className="brand" aria-label="Airplane Games The Aviation Arcade home">
       <img src={sitePath("/media/logo-192.webp")} alt="" width="60" height="60" />
       <div className="brand-name">
-        Airplane Games
+        Airplane Games{" "}
         <span className="brand-descriptor">The Aviation Arcade</span>
       </div>
     </Link>
@@ -53,12 +54,15 @@ const nav = [
 export function PublicShell({ children }: { children: React.ReactNode }) {
   const current = usePathname(),
     [open, setOpen] = useState(false),
-    { account } = useAccountSession();
+    { account } = useAccountSession(),
+    menuButton = useRef<HTMLButtonElement>(null);
   useEffect(() => setOpen(false), [current]);
   useEffect(() => {
     if (!open) return;
     const close = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      menuButton.current?.focus(); // keyboard users keep their place
     };
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
@@ -89,6 +93,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
               App release details <ArrowUpRight size={15} />
             </Link>
             <button
+              ref={menuButton}
               className="icon-button mobile-menu-button"
               type="button"
               aria-label={open ? "Close menu" : "Open menu"}
