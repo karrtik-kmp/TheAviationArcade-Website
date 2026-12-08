@@ -314,3 +314,76 @@
     border-top-left-radius: 80px;
   }
 }
+
+/* Plane of the Day gallery (archive, detail, byline). */
+.potd-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.photo-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 10px 0 14px;
+  font-size: 14px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.photo-facts dt {
+  display: inline;
+  font-weight: 600;
+}
+.photo-facts dt::after {
+  content: ": ";
+}
+.photo-facts dd {
+  display: inline;
+  margin: 0;
+}
+.photo-facts a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.photo-facts a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.potd-search {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  gap: 16px;
+  align-items: start;
+  margin: 0 0 24px;
+}
+.potd-search .btn {
+  min-height: 46px;
+  padding-block: 0;
+  margin-top: 28px;
+}
+.potd-archive-heading {
+  margin-top: 32px;
+}
+.potd-grid {
+  list-style: none;
+  padding: 0;
+}
+.potd-grid li {
+  min-width: 0;
+}
+.potd-grid h3 a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 900px) {
+  .potd-search {
+    grid-template-columns: 1fr;
+  }
+  .potd-search .btn {
+    margin-top: 0;
+    justify-self: start;
+  }
+}

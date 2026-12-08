@@ -14,6 +14,7 @@
  * staff text and `instagram` isn't consent-gated, so both are dropped. Drop the old shape once every backend is 0.41.0.
  * Relative imports only (unit-tested with node --test).
  */
+import type { FeaturedPhoto } from "./types.ts";
 import { publicReadHeaders } from "./visitor-ip.ts";
 
 export type PotdLicence = {
@@ -187,6 +188,158 @@ export function parsePlaneOfTheDay(body: unknown): PlaneOfTheDay | null {
     out.push(parsed);
   }
   return { day, features: out };
+}
+
+const CURSOR = /^[A-Za-z0-9_-]{1,100}$/;
+export type PlaneOfTheDayArchive = { day: string; features: PotdFeature[]; nextCursor: string | null };
+
+/** Checks a `PlaneOfTheDayArchive` body (contract 0.41.0; at most 48 features). Null when anything doesn't match. */
+export function parsePlaneOfTheDayArchive(body: unknown): PlaneOfTheDayArchive | null {
+  if (!isObject(body) || !exactKeys(body, ["day", "features", "nextCursor"])) return null;
+  const { day, features, nextCursor } = body;
+  if (!isDay(day) || !Array.isArray(features) || features.length > 48) return null;
+  if (nextCursor !== null && (typeof nextCursor !== "string" || !CURSOR.test(nextCursor))) return null;
+  const out: PotdFeature[] = [];
+  for (const feature of features) {
+    const parsed = parseFeature(feature);
+    if (!parsed) return null;
+    out.push(parsed);
+  }
+  return { day, features: out, nextCursor };
+}
+
+/** Every outbound link to a photographer-supplied address (contract: user-generated content). */
+export const EXTERNAL_REL = "nofollow noopener noreferrer ugc";
+/** `@handle` (already consent-gated by the backend) to its Instagram page; null for anything else. */
+export const instagramUrl = (handle: string) =>
+  INSTAGRAM.test(handle) ? `https://www.instagram.com/${handle.slice(1)}/` : null;
+
+export type ArchiveSearchInput = { aircraft?: string; photographer?: string; airport?: string; cursor?: string };
+export type ArchiveSearch = {
+  /** Only values the backend accepts; invalid ones are left out and never sent. */
+  params: Record<string, string>;
+  errors: Partial<Record<"aircraft" | "photographer" | "airport", string>>;
+};
+
+function searchText(raw: string): { value?: string; error?: string } {
+  const text = raw.trim();
+  if (!text) return {};
+  const length = [...text].length;
+  if (length < 3 || length > 80) return { error: "Use 3 to 80 characters." };
+  if (/\p{Cc}/u.test(text)) return { error: "Remove control characters." };
+  if ((text.match(/[\p{L}\p{N}]/gu) ?? []).length < 3) return { error: "Include at least 3 letters or digits." };
+  return { value: text };
+}
+
+/** The archive's search and cursor rules (contract 0.41.0). A bad cursor is dropped (first page), a bad field is an error. */
+export function buildArchiveSearch(input: ArchiveSearchInput): ArchiveSearch {
+  const params: Record<string, string> = {};
+  const errors: ArchiveSearch["errors"] = {};
+  for (const key of ["aircraft", "photographer"] as const) {
+    const { value, error } = searchText(input[key] ?? "");
+    if (value) params[key] = value;
+    if (error) errors[key] = error;
+  }
+  const airport = (input.airport ?? "").trim().toUpperCase();
+  if (airport) {
+    if (/^[A-Z]{3,4}$/.test(airport)) params.airport = airport;
+    else errors.airport = "Enter a 3 or 4 letter airport code, for example EGLL or LHR.";
+  }
+  if (input.cursor && CURSOR.test(input.cursor)) params.cursor = input.cursor;
+  return { params, errors };
+}
+
+/** The shape `/api/featured` and the gallery pages render. */
+export function toFeaturedPhoto(f: PotdFeature): FeaturedPhoto {
+  const { id, date, title, aircraft, description, image, airport, photographer, photographerLink, instagram } = f;
+  return {
+    id,
+    date,
+    title,
+    aircraft,
+    description,
+    credit: image.licence.credit,
+    licenceName: image.licence.licenceName,
+    licenceUrl: image.licence.licenceUrl,
+    sourceUrl: image.licence.sourceUrl,
+    attribution: image.licence.attributionText,
+    imageUrl: image.url,
+    width: image.width,
+    height: image.height,
+    airport,
+    photographer,
+    photographerLink,
+    instagram,
+  };
+}
+
+export type GalleryResult<T> = { state: "ok"; value: T } | { state: "not_found" } | { state: "unavailable" };
+const GALLERY_MAX_ENTRIES = 500;
+
+/**
+ * The gallery reads (`/archive`, `/{id}`, contract 0.41.0), cached like the Marketplace's: key = viewer's day + path + query
+ * (cursor included), 60 s fresh, one request in flight per key, last good copy up to a day on failure or 429
+ * (Retry-After honoured, up to 10 min), oldest of 500 keys dropped. A 404 is an answer and is cached too.
+ */
+export function createPlaneOfTheDayGallery(deps: PotdDeps) {
+  const now = deps.now ?? Date.now;
+  const cache = new Map<string, { value: unknown; okAt: number; checkAt: number }>();
+  const inFlight = new Map<string, Promise<void>>();
+
+  function put(key: string, value: unknown, okAt: number, wait = POTD_FRESH_MS) {
+    cache.delete(key);
+    if (cache.size >= GALLERY_MAX_ENTRIES) cache.delete(cache.keys().next().value!);
+    cache.set(key, { value, okAt, checkAt: now() + wait });
+  }
+
+  async function refresh<T>(key: string, url: string, parse: (body: unknown) => T | null) {
+    const entry = cache.get(key);
+    // A failure with nothing cached is remembered only while there is room: failed random queries never push out a good copy.
+    const keep = (wait = POTD_FRESH_MS) => void ((entry || cache.size < GALLERY_MAX_ENTRIES) && put(key, entry?.value, entry?.okAt ?? 0, wait));
+    let response: Response;
+    try {
+      response = await (deps.fetch ?? fetch)(url, {
+        headers: publicReadHeaders(await deps.clientIp?.()),
+        redirect: "manual",
+        signal: AbortSignal.timeout(deps.timeoutMs ?? POTD_TIMEOUT_MS),
+      });
+    } catch {
+      return keep();
+    }
+    if (response.status === 404) return put(key, null, now());
+    if (response.status === 200) {
+      const value = parse(await response.json().catch(() => null));
+      if (value) return put(key, value, now());
+    } else {
+      await response.body?.cancel().catch(() => {});
+    }
+    const retryAfter = Number(response.headers.get("Retry-After"));
+    keep(Number.isFinite(retryAfter) && retryAfter > 0 ? Math.max(POTD_FRESH_MS, Math.min(retryAfter * 1000, RETRY_AFTER_MAX_MS)) : POTD_FRESH_MS);
+  }
+
+  async function read<T>(day: string, path: string, query: URLSearchParams, parse: (body: unknown) => T | null): Promise<GalleryResult<T>> {
+    const base = deps.baseUrl();
+    if (!base) return { state: "unavailable" };
+    const text = query.toString();
+    const key = `${day}\n${path}?${text.replace(/(^|&)timeZone=[^&]*/, "")}`;
+    const url = `${base.replace(/\/+$/, "")}/v1/public/plane-of-the-day${path}?${text}`;
+    if (now() >= (cache.get(key)?.checkAt ?? 0)) {
+      if (!inFlight.has(key)) inFlight.set(key, refresh(key, url, parse).finally(() => inFlight.delete(key)));
+      await inFlight.get(key);
+    }
+    const entry = cache.get(key);
+    if (!entry || now() - entry.okAt >= POTD_STALE_MS) return { state: "unavailable" };
+    return entry.value === null ? { state: "not_found" } : { state: "ok", value: entry.value as T };
+  }
+
+  return {
+    /** `params` comes from `buildArchiveSearch`. `day` is the viewer's day in `timeZone`. */
+    archive: (timeZone: string, day: string, params: Record<string, string> = {}) =>
+      read(day, "/archive", new URLSearchParams({ ...params, timeZone }), parsePlaneOfTheDayArchive),
+    /** An id that isn't `ed-<n>` is not found without asking the backend. */
+    byId: async (id: string, timeZone: string, day: string): Promise<GalleryResult<PotdFeature>> =>
+      FEATURE_ID.test(id) ? read(day, `/${id}`, new URLSearchParams({ timeZone }), parseFeature) : { state: "not_found" },
+  };
 }
 
 export type PotdDeps = {

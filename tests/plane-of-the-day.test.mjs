@@ -1,8 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  buildArchiveSearch,
   createPlaneOfTheDayCache,
+  createPlaneOfTheDayGallery,
+  EXTERNAL_REL,
+  instagramUrl,
   parsePlaneOfTheDay,
+  parsePlaneOfTheDayArchive,
   POTD_FRESH_MS,
   POTD_STALE_MS,
 } from "../lib/plane-of-the-day.ts";
@@ -360,6 +365,10 @@ test("/api/featured keeps { featured, archive }, adds day, and carries only the 
     imageUrl: "https://cdn.example/med-7.jpg?token=x",
     width: 1600,
     height: 1067,
+    airport: null,
+    photographer: "",
+    photographerLink: null,
+    instagram: "",
   });
   assert.deepEqual(res.body.archive.map((p) => [p.id, p.imageUrl]), [["ed-11", null]], "the archive skips the feature");
   const text = JSON.stringify(res.body);
@@ -389,4 +398,95 @@ test("the Plane of the Day read forwards the visitor IP", async () => {
   const get = cacheWith(backend, clock(), { clientIp: async () => "2001:db8::1" });
   await get("UTC", "2026-11-27");
   assert.equal(backend.calls[0].init.headers["X-Forwarded-For"], "2001:db8::1");
+});
+
+// ===== Gallery: archive, by id, search =====
+
+const archiveBody = (features = [feature()], nextCursor = null, day = "2026-11-28") => ({ day, features, nextCursor });
+const galleryWith = (backend, c = clock(), extra = {}) =>
+  createPlaneOfTheDayGallery({ baseUrl: () => "https://api.example/", fetch: backend.fetch, now: c.now, ...extra });
+
+test("archive parse: valid (old and new feature shapes), extra key, over 48, bad cursor", () => {
+  const ok = parsePlaneOfTheDayArchive(archiveBody([feature(), current({ id: "ed-13" })], "abc_-9"));
+  assert.equal(ok.features.length, 2);
+  assert.equal(ok.nextCursor, "abc_-9");
+  assert.equal(ok.features[1].airport, "EGLL");
+  assert.deepEqual(parsePlaneOfTheDayArchive(archiveBody([])), { day: "2026-11-28", features: [], nextCursor: null });
+  assert.equal(parsePlaneOfTheDayArchive({ ...archiveBody(), extra: 1 }), null);
+  const { nextCursor, ...missing } = archiveBody();
+  assert.equal(parsePlaneOfTheDayArchive(missing), null);
+  const many = (n) => Array.from({ length: n }, (_, i) => feature({ id: `ed-${i + 1}` }));
+  assert.equal(parsePlaneOfTheDayArchive(archiveBody(many(48))).features.length, 48);
+  assert.equal(parsePlaneOfTheDayArchive(archiveBody(many(49))), null);
+  for (const bad of ["has space", "a/b", "", "x".repeat(101), 7])
+    assert.equal(parsePlaneOfTheDayArchive(archiveBody([], bad)), null, String(bad));
+  assert.equal(parsePlaneOfTheDayArchive(archiveBody([{ ...feature(), extra: 1 }])), null);
+});
+
+test("search params: valid values kept and normalised, invalid dropped with a message, bad cursor never sent", () => {
+  assert.deepEqual(buildArchiveSearch({ aircraft: "  Boeing ", photographer: "Jane", airport: " klax ", cursor: "abc-_1" }), {
+    params: { aircraft: "Boeing", photographer: "Jane", airport: "KLAX", cursor: "abc-_1" },
+    errors: {},
+  });
+  assert.deepEqual(buildArchiveSearch({}), { params: {}, errors: {} });
+  const bad = buildArchiveSearch({ aircraft: "ab", photographer: "x".repeat(81), airport: "LA", cursor: "no good!" });
+  assert.deepEqual(bad.params, {});
+  assert.deepEqual(Object.keys(bad.errors).sort(), ["aircraft", "airport", "photographer"]);
+  assert.ok(buildArchiveSearch({ aircraft: "--- ---" }).errors.aircraft, "needs 3 letters or digits");
+  assert.ok(buildArchiveSearch({ aircraft: "abcdef" }).errors.aircraft, "control characters");
+  assert.ok(buildArchiveSearch({ airport: "K1AX" }).errors.airport);
+  assert.equal(buildArchiveSearch({ cursor: "x".repeat(101) }).params.cursor, undefined);
+});
+
+test("the archive read sends the contract's params, caches per day and query, and falls back to a stale copy", async () => {
+  const c = clock();
+  const backend = fakeBackend([json(200, archiveBody([feature()], "next1")), json(200, archiveBody([])), json(429, {}, { "Retry-After": "120" })]);
+  const gallery = galleryWith(backend, c);
+  const first = await gallery.archive("Europe/London", "2026-11-28", { aircraft: "Boeing" });
+  assert.equal(first.state, "ok");
+  assert.equal(first.value.nextCursor, "next1");
+  const url = new URL(backend.calls[0].url);
+  assert.equal(url.pathname, "/v1/public/plane-of-the-day/archive");
+  assert.deepEqual([...url.searchParams], [["aircraft", "Boeing"], ["timeZone", "Europe/London"]]);
+  await gallery.archive("Europe/London", "2026-11-28", { aircraft: "Boeing" });
+  assert.equal(backend.calls.length, 1, "fresh copy served");
+  await gallery.archive("UTC", "2026-11-28", { aircraft: "Boeing", cursor: "next1" });
+  assert.equal(backend.calls.length, 2, "the cursor is part of the key");
+  c.advance(POTD_FRESH_MS + 1);
+  const stale = await gallery.archive("Europe/London", "2026-11-28", { aircraft: "Boeing" });
+  assert.equal(stale.state, "ok", "429 keeps the last good copy");
+  assert.equal(backend.calls.length, 3);
+  c.advance(POTD_FRESH_MS + 1);
+  await gallery.archive("Europe/London", "2026-11-28", { aircraft: "Boeing" });
+  assert.equal(backend.calls.length, 3, "Retry-After (120 s) is honoured");
+});
+
+test("by id: path built, id validated before any fetch, 404 is not_found, failure with no copy is unavailable", async () => {
+  const backend = fakeBackend([json(200, feature({ id: "ed-12" })), json(404, { error: "not_found" }), json(503, {})]);
+  const gallery = galleryWith(backend);
+  for (const bad of ["ed-0", "ed-012", "12", "../archive", "ed-1234567890123456", "ed-1?x=1", ""])
+    assert.deepEqual(await gallery.byId(bad, "UTC", "2026-11-28"), { state: "not_found" }, bad);
+  assert.equal(backend.calls.length, 0, "a bad id never reaches the backend");
+  const ok = await gallery.byId("ed-12", "UTC", "2026-11-28");
+  assert.equal(ok.state, "ok");
+  assert.equal(new URL(backend.calls[0].url).pathname, "/v1/public/plane-of-the-day/ed-12");
+  assert.equal(new URL(backend.calls[0].url).search, "?timeZone=UTC");
+  assert.deepEqual(await gallery.byId("ed-99", "UTC", "2026-11-28"), { state: "not_found" });
+  assert.deepEqual(await gallery.byId("ed-98", "UTC", "2026-11-28"), { state: "unavailable" });
+});
+
+test("the gallery cache keeps at most 500 keys, dropping the oldest", async () => {
+  const backend = fakeBackend(Array.from({ length: 502 }, () => json(200, archiveBody([]))));
+  const gallery = galleryWith(backend);
+  for (let i = 0; i < 501; i++) await gallery.archive("UTC", "2026-11-28", { aircraft: `plane${i}` });
+  await gallery.archive("UTC", "2026-11-28", { aircraft: "plane0" });
+  assert.equal(backend.calls.length, 502, "the oldest key was dropped and is asked again");
+  await gallery.archive("UTC", "2026-11-28", { aircraft: "plane500" });
+  assert.equal(backend.calls.length, 502, "a young key is still cached");
+});
+
+test("outbound links carry nofollow noopener noreferrer ugc; instagram links come only from a valid handle", () => {
+  assert.equal(EXTERNAL_REL, "nofollow noopener noreferrer ugc");
+  assert.equal(instagramUrl("@jane.spotter_1"), "https://www.instagram.com/jane.spotter_1/");
+  for (const bad of ["jane", "@", "@a b", "@a/../b", "@" + "x".repeat(31), ""]) assert.equal(instagramUrl(bad), null, bad);
 });

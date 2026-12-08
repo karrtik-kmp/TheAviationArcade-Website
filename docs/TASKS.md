@@ -956,7 +956,7 @@ questions that remain are in [feedback/client-questions-srs.md](feedback/client-
 | WB-HOM-02 | Featured Plane of the Day on the homepage | Done locally (A3, 2026-11-27): `<Featured compact />` reads `/api/featured`, which reads the backend's public read. Hosted check waits for published photos on dev |
 | WB-HOM-03 | Its aircraft information | Done locally (A3): aircraft, title and description from `PublicFeature` |
 | WB-HOM-04 | Its photographer information | Done locally (A3): the one public credit, `image.licence.credit`, plus the licence, source and attribution lines only when set. `photographer` (staff-typed) is never shown |
-| WB-HOM-05 | Photographer's social links | Backlog. The public read carries `instagram` but it isn't consent-gated, so `lib/plane-of-the-day.ts` drops it (asked of the Backend 2026-11-27) |
+| WB-HOM-05 | Photographer's social links | Done 2026-12-08, not deployed (Backend 0.41.0). The public read now carries `instagram` only under display consent. It shows as a link with `rel="nofollow noopener noreferrer ugc"` and opens in a new tab (`components/PotdParts.tsx` `Byline`). The old backend shape still drops it |
 | WB-HOM-06 | App links for iOS and Android | Blocked by OI-20 (no store URLs). Today: the "Get the app" page (`/get-the-app`) |
 | WB-HOM-07 | Featured partner section | Backlog. Decided (D1, 2026-12-02): Aviation Community entries carry a staff-set **featured** flag; the homepage section shows featured entries only. No entries yet (**Q17**) |
 | WB-HOM-08 | Aviation ad placements | **Out of launch scope** (user 2026-12-01: no website ads at launch). Not built; revisit after launch |
@@ -966,16 +966,16 @@ questions that remain are in [feedback/client-questions-srs.md](feedback/client-
 
 | ID | Task | State |
 |---|---|---|
-| WB-GAL-01 | Complete archive | Backlog. Decided (B9, OI-27): the archive is Plane of the Day entries past their date. Needs a backend public archive read with paging (not in the contract yet; ask the Backend) |
+| WB-GAL-01 | Complete archive | Done 2026-12-08, not deployed (Backend 0.41.0). `/plane-of-the-day/archive` reads `GET /v1/public/plane-of-the-day/archive`, with cursor paging ("Next page" carries `?cursor=`, validated before use). Cached per day, path and query, oldest key dropped past 500. Pages render in UTC: there is no browser zone on the server, so in zones ahead of UTC an entry reaches the archive a few hours late |
 | WB-GAL-02 | Recent featured images | Done locally (A3): the archive grid shows every feature after today's (at most 99, the read's limit is 100) |
-| WB-GAL-03 | Image detail page | Backlog; the backend has no by-id read. `GET /api/photos/:id` was retired with A3 (images load from the signed CDN link) |
-| WB-GAL-04 | Aircraft information on the detail page | Backlog, with WB-GAL-03 |
-| WB-GAL-05 | Photographer information on the detail page | Backlog, with WB-GAL-03 |
-| WB-GAL-06 | Photographer social links on the detail page | Backlog, with WB-HOM-05 |
-| WB-GAL-07 | Search by aircraft | Backlog (in scope 12-01); needs a backend public search or the paged archive read |
-| WB-GAL-08 | Search by airport | Backlog. Decided (OI-29, 12-01): "location" = the airport where the photo was taken. Needs that field on entries (backend, Admin) and in the public read |
-| WB-GAL-09 | Search by photographer | Backlog. Decided (B10, OI-28): by the photographer's optional public name-link, set by the photographer (credit text is still not an identity). Needs the backend field and public read |
-| MG-POD-10 | Archive URL the app links to for older images | Backlog, with WB-GAL-01; agree the URL with Unity |
+| WB-GAL-03 | Image detail page | Done 2026-12-08, not deployed (Backend 0.41.0). `/plane-of-the-day/<id>` reads `GET /v1/public/plane-of-the-day/{id}`. The id is checked against `^ed-[1-9][0-9]{0,14}$` before any backend call. A bad or unknown id is a real 404. Fixed 12-08: `.feature-grid` used `1fr` on narrow screens and stretched this page to 470 px at 320; it is now `minmax(0, 1fr)` |
+| WB-GAL-04 | Aircraft information on the detail page | Done 2026-12-08, not deployed (Backend 0.41.0). Aircraft, airport, title and description on the detail page |
+| WB-GAL-05 | Photographer information on the detail page | Done 2026-12-08, not deployed (Backend 0.41.0). The photographer's public name, linked to their name-link when set, plus the licence credit lines as on the homepage |
+| WB-GAL-06 | Photographer social links on the detail page | Done 2026-12-08, not deployed (Backend 0.41.0). The consented Instagram handle, as WB-HOM-05 |
+| WB-GAL-07 | Search by aircraft | Done 2026-12-08, not deployed (Backend 0.41.0). A plain GET search form on the archive (no JS needed): `aircraft`, "contains", 3–80 characters. Invalid input shows a field message and is not sent. Search pages are `noindex` |
+| WB-GAL-08 | Search by airport | Done 2026-12-08, not deployed (Backend 0.41.0). Search by `airport` (trimmed, upper-cased, `^[A-Z]{3,4}$`). Photographers can now give the airport on `/contribute` (upload, new version, edit) |
+| WB-GAL-09 | Search by photographer | Done 2026-12-08, not deployed (Backend 0.41.0). Search by `photographer` (public name). Photographers set the optional public name and link on `/contribute`; the name and link go together |
+| MG-POD-10 | Archive URL the app links to for older images | Done 2026-12-08, not deployed (Backend 0.41.0). Agreed with Unity via the integration session: archive `/plane-of-the-day/archive`, one entry `/plane-of-the-day/ed-N`. No query parameters, and an unknown or malformed id is a clean 404. **Keep both paths stable** |
 
 ### 5.3 Photographer submission portal (WB-SUB)
 

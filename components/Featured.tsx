@@ -4,6 +4,7 @@ import { SiteLink as Link } from "@/components/SiteLink";
 import { Airplane, ArrowUpRight } from "@phosphor-icons/react";
 import type { FeaturedPhoto, FeaturedResponse } from "@/lib/types";
 import { sitePath } from "@/lib/paths";
+import { Byline, Licence } from "@/components/PotdParts";
 
 /**
  * Plane of the Day from `/api/featured` (the backend's public read, cached on this server). Four states: loading,
@@ -37,29 +38,6 @@ function Photo({ photo, hero }: { photo: FeaturedPhoto; hero?: boolean }) {
       // A page left open past the signed link's expiry: show the frame, never a broken image.
       onError={() => setBroken(true)}
     />
-  );
-}
-
-/** The licence, source and attribution lines, each only when the backend has it. */
-function Licence({ photo }: { photo: FeaturedPhoto }) {
-  if (!photo.licenceName && !photo.sourceUrl && !photo.attribution) return null;
-  return (
-    <div className="photo-licence">
-      {photo.licenceName &&
-        (photo.licenceUrl ? (
-          <a href={photo.licenceUrl} rel="noopener noreferrer">
-            {photo.licenceName}
-          </a>
-        ) : (
-          <span>{photo.licenceName}</span>
-        ))}
-      {photo.sourceUrl && (
-        <a href={photo.sourceUrl} rel="noopener noreferrer">
-          Source
-        </a>
-      )}
-      {photo.attribution && <span>{photo.attribution}</span>}
-    </div>
   );
 }
 
@@ -113,6 +91,7 @@ export function Featured({ compact = false }: { compact?: boolean }) {
               {photo.aircraft && <div className="photo-aircraft">{photo.aircraft}</div>}
               <div className="photo-title">{photo.title}</div>
               <p>{photo.description}</p>
+              <Byline photo={photo} />
               <Licence photo={photo} />
             </>
           ) : (
@@ -154,6 +133,7 @@ export function Featured({ compact = false }: { compact?: boolean }) {
                     <h3>{p.title}</h3>
                     {p.credit && <p>{p.credit}</p>}
                     <p>{p.date}</p>
+                    <Byline photo={p} />
                     <Licence photo={p} />
                   </article>
                 ))}
@@ -164,6 +144,11 @@ export function Featured({ compact = false }: { compact?: boolean }) {
                 Future scheduled entries stay private until their feature date.
               </div>
             ) : null}
+            <p style={{ marginTop: 24 }}>
+              <Link className="text-link" href="/plane-of-the-day/archive">
+                Browse and search the full archive <ArrowUpRight size={18} />
+              </Link>
+            </p>
           </section>
           <section className="closing-cta" style={{ marginTop: 64 }}>
             <h2>Your Photo Could Be Next!</h2>

@@ -1371,7 +1371,8 @@ button:active,
     height: 245px;
   }
   .feature-grid {
-    grid-template-columns: 1fr;
+    /* minmax(0, …): a plain 1fr never shrinks below its content and stretched the page past 320 px. */
+    grid-template-columns: minmax(0, 1fr);
     gap: 28px;
   }
   .feature-grid img,

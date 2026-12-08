@@ -88,6 +88,11 @@ export type FeaturedPhoto = {
   imageUrl: string | null;
   width: number;
   height: number;
+  /** From Backend 0.41.0; null / "" / null / "" on an older one. Shown only when set. */
+  airport: string | null;
+  photographer: string;
+  photographerLink: { name: string; url: string } | null;
+  instagram: string;
 };
 /** `/api/featured`: the viewer's day, the newest feature and the rest of the recent features. */
 export type FeaturedResponse = { day: string; featured: FeaturedPhoto | null; archive: FeaturedPhoto[] };

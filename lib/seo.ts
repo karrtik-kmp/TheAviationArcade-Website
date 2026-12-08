@@ -58,6 +58,7 @@ export function sitemapPaths(): string[] {
     "/games",
     ...games.map((g) => `/games/${g.slug}`),
     "/plane-of-the-day",
+    "/plane-of-the-day/archive",
     "/faq",
     "/marketplace",
     "/contribute",

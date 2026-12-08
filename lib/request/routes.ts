@@ -7,7 +7,7 @@
  */
 import { HttpError, respond } from "../errors.ts";
 import { localDay } from "../rules.ts";
-import { TIME_ZONE } from "../plane-of-the-day.ts";
+import { TIME_ZONE, toFeaturedPhoto } from "../plane-of-the-day.ts";
 import type { FeaturedPhoto, FeaturedResponse } from "../types.ts";
 import { route, type Route, type RouteContext } from "./router.ts";
 import { roleRoutes } from "./role-routes.ts";
@@ -45,21 +45,7 @@ async function featured(ctx: PublicCtx) {
   }
   const result = await ctx.planeOfTheDay(zone, day);
   if (result.state !== "ok") throw new HttpError(503, "Plane of the Day is unavailable right now. Please try again later.");
-  const photos: FeaturedPhoto[] = result.features.map(({ id, date, title, aircraft, description, image }) => ({
-    id,
-    date,
-    title,
-    aircraft,
-    description,
-    credit: image.licence.credit,
-    licenceName: image.licence.licenceName,
-    licenceUrl: image.licence.licenceUrl,
-    sourceUrl: image.licence.sourceUrl,
-    attribution: image.licence.attributionText,
-    imageUrl: image.url,
-    width: image.width,
-    height: image.height,
-  }));
+  const photos: FeaturedPhoto[] = result.features.map(toFeaturedPhoto);
   const body: FeaturedResponse = { day: result.day, featured: photos[0] ?? null, archive: photos.slice(1) };
   return respond(body);
 }
