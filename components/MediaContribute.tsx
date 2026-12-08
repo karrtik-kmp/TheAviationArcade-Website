@@ -17,6 +17,9 @@ import {
   hasAgreement,
   hasV1Statement,
   instagramErrors,
+  airportError,
+  normaliseAirport,
+  publicLinkErrors,
   normaliseInstagramHandle,
   rightsOf,
   submissionErrors,
@@ -260,7 +263,86 @@ type Context = {
 
 type UploadErrors = Partial<Record<SubmissionField | "description" | "confirm" | "file", string>>;
 /** Form order, for focusing the first problem. */
-const uploadFieldOrder = ["fullName", "credit", "instagramHandle", "instagramDisplayConsent", "title", "description", "file", "confirm"] as const;
+const uploadFieldOrder = [
+  "fullName",
+  "credit",
+  "instagramHandle",
+  "instagramDisplayConsent",
+  "title",
+  "airport",
+  "publicName",
+  "publicLink",
+  "description",
+  "file",
+  "confirm",
+] as const;
+
+type PublicField = "airport" | "publicName" | "publicLink";
+type PublicValues = Record<PublicField, string>;
+/** Backend 0.41.0 values stored on an item (absent on an older backend, then empty). */
+function publicOf(item: MediaItem | null): PublicValues {
+  return {
+    airport: item?.submission?.airport ?? "",
+    publicName: item?.submission?.publicName ?? "",
+    publicLink: item?.submission?.publicLink ?? "",
+  };
+}
+/** The optional airport code and public name-link, shown publicly with the photo if it is featured. */
+function PublicFields({
+  idPrefix,
+  values,
+  errors,
+  disabled,
+  onChange,
+}: {
+  idPrefix: string;
+  values: PublicValues;
+  errors: Partial<Record<PublicField, string>>;
+  disabled: boolean;
+  onChange: (field: PublicField, value: string) => void;
+}) {
+  const field = (name: PublicField, label: string, hint: string, extra: { inputMode?: "url"; autoComplete: string; maxLength: number }) => (
+    <div className="field">
+      <label htmlFor={`${idPrefix}-${name}`}>{label}</label>
+      <input
+        id={`${idPrefix}-${name}`}
+        type="text"
+        inputMode={extra.inputMode}
+        autoComplete={extra.autoComplete}
+        autoCapitalize="none"
+        spellCheck={false}
+        maxLength={extra.maxLength}
+        value={values[name]}
+        disabled={disabled}
+        aria-invalid={!!errors[name]}
+        aria-describedby={[`${idPrefix}-${name}-hint`, errors[name] ? `${idPrefix}-${name}-error` : ""].filter(Boolean).join(" ")}
+        onChange={(event) => onChange(name, event.target.value)}
+      />
+      <small className="hint" id={`${idPrefix}-${name}-hint`}>
+        {hint}
+      </small>
+      {errors[name] && (
+        <span className="field-error" id={`${idPrefix}-${name}-error`}>
+          {errors[name]}
+        </span>
+      )}
+    </div>
+  );
+  return (
+    <div className="form-grid media-submission">
+      {field("airport", "Airport code (optional)", "Shown publicly with the photo if it is featured.", { autoComplete: "off", maxLength: 16 })}
+      {field("publicName", "Public name (optional)", "Shown publicly with the photo if it is featured. Give a name and a link, or neither.", {
+        autoComplete: "off",
+        maxLength: 200,
+      })}
+      {field("publicLink", "Public link (optional)", "The web address your public name links to. Shown publicly with the photo if it is featured.", {
+        inputMode: "url",
+        autoComplete: "url",
+        maxLength: 2200,
+      })}
+    </div>
+  );
+}
 
 /**
  * The client's photo submission form (2026-11-24). Sending it is the v2 statement: the three confirmations
@@ -465,6 +547,16 @@ function UploadForm({
           }));
         }}
       />
+      <PublicFields
+        idPrefix={idPrefix}
+        values={{ airport: values.airport ?? "", publicName: values.publicName ?? "", publicLink: values.publicLink ?? "" }}
+        errors={errors}
+        disabled={sending}
+        onChange={(name, value) => {
+          setValues((old) => ({ ...old, [name]: value }));
+          setErrors((old) => ({ ...old, [name]: undefined, ...(name === "publicLink" ? { publicName: undefined } : {}), ...(name === "publicName" ? { publicLink: undefined } : {}) }));
+        }}
+      />
       <div className="field media-description">
         <label htmlFor={`${idPrefix}-description`}>Photo description</label>
         <textarea
@@ -549,24 +641,35 @@ function UploadForm({
 // ---------------------------------------------------------------- details
 
 /** The private details stored on the item (Backend 0.29.0), as typed values. */
-type PrivateValues = { fullName: string; instagramHandle: string; instagramDisplayConsent: boolean };
+type PrivateValues = { fullName: string; instagramHandle: string; instagramDisplayConsent: boolean } & PublicValues;
 function privateOf(item: MediaItem): PrivateValues {
   return {
     fullName: item.submission?.fullName ?? "",
     instagramHandle: item.submission?.instagramHandle ?? "",
     instagramDisplayConsent: item.submission?.instagramDisplayConsent ?? false,
+    ...publicOf(item),
   };
 }
 /** Only what changed against the stored values; null when nothing did. */
 function privateDiff(item: MediaItem, values: PrivateValues) {
   const stored = privateOf(item);
-  const body: { fullName?: string | null; instagram?: { handle: string | null; displayConsent: boolean } } = {};
+  const body: {
+    fullName?: string | null;
+    instagram?: { handle: string | null; displayConsent: boolean };
+    airport?: string | null;
+    publicLink?: { name: string; url: string } | null;
+  } = {};
   const name = values.fullName.trim() || null;
   if (name !== (stored.fullName || null)) body.fullName = name;
   const handle = normaliseInstagramHandle(values.instagramHandle);
   const consent = handle !== null && values.instagramDisplayConsent;
   if (handle !== (stored.instagramHandle || null) || consent !== stored.instagramDisplayConsent)
     body.instagram = { handle, displayConsent: consent };
+  const airport = normaliseAirport(values.airport);
+  if (airport !== normaliseAirport(stored.airport)) body.airport = airport;
+  const linkName = values.publicName.trim();
+  const linkUrl = values.publicLink.trim();
+  if (linkName !== stored.publicName || linkUrl !== stored.publicLink) body.publicLink = linkName && linkUrl ? { name: linkName, url: linkUrl } : null;
   return Object.keys(body).length ? body : null;
 }
 
@@ -606,8 +709,8 @@ function PhotoDetail({
   const agreeProblemRef = useRef<HTMLDivElement>(null);
   const agreeButtonRef = useRef<HTMLButtonElement>(null);
   // Private details (full name, Instagram).
-  const [privateValues, setPrivateValues] = useState<PrivateValues>({ fullName: "", instagramHandle: "", instagramDisplayConsent: false });
-  const [privateErrors, setPrivateErrors] = useState<Partial<Record<"fullName" | "instagramHandle" | "instagramDisplayConsent", string>>>({});
+  const [privateValues, setPrivateValues] = useState<PrivateValues>({ fullName: "", instagramHandle: "", instagramDisplayConsent: false, airport: "", publicName: "", publicLink: "" });
+  const [privateErrors, setPrivateErrors] = useState<Partial<Record<"fullName" | "instagramHandle" | "instagramDisplayConsent" | PublicField, string>>>({});
   const [privateSaving, setPrivateSaving] = useState(false);
   const [privateProblem, setPrivateProblem] = useState("");
   const privateProblemRef = useRef<HTMLDivElement>(null);
@@ -741,7 +844,7 @@ function PhotoDetail({
 
   function openAgreement() {
     if (!item) return;
-    setAgreeValues(submissionFrom(item));
+    setAgreeValues({ ...submissionFrom(item), ...publicOf(item) });
     setAgreeChecks(noConfirmations);
     setAgreeErrors({});
     setAgreeProblem("");
@@ -827,8 +930,11 @@ function PhotoDetail({
       const name = submissionErrors({ ...blankSubmission, title: "x", credit: "x", fullName: privateValues.fullName }).fullName;
       if (name) found.fullName = name;
     }
+    const airport = airportError(privateValues.airport);
+    if (airport) found.airport = airport;
+    Object.assign(found, publicLinkErrors(privateValues.publicName, privateValues.publicLink));
     setPrivateErrors(found);
-    const first = (["fullName", "instagramHandle", "instagramDisplayConsent"] as const).find((f) => found[f]);
+    const first = (["fullName", "instagramHandle", "instagramDisplayConsent", "airport", "publicName", "publicLink"] as const).find((f) => found[f]);
     if (first) return void requestAnimationFrame(() => document.getElementById(`${uid}-private-${first}`)?.focus());
     void savePrivate(privateDiff(item, privateValues), "Your details were saved.");
   }
@@ -1134,7 +1240,7 @@ function PhotoDetail({
                 disabled={busyAny}
                 onClick={() =>
                   void savePrivate(
-                    privateDiff(item, { fullName: "", instagramHandle: "", instagramDisplayConsent: false }),
+                    privateDiff(item, { ...privateOf(item), fullName: "", instagramHandle: "", instagramDisplayConsent: false }),
                     "Your name and Instagram details were removed from this photo.",
                   )
                 }
@@ -1147,10 +1253,11 @@ function PhotoDetail({
       ) : (
         (v2 || hasPrivate) && (
           <form className="media-licence" onSubmit={submitPrivate} noValidate>
-            <h3>Your private details</h3>
+            <h3>Your details</h3>
             <p className="media-meta">
               Only the Airplane Games team sees your full name. Your Instagram handle is shown publicly only while the
-              box is ticked; untick it at any time.
+              box is ticked; untick it at any time. The airport code and your public name and link are shown with the
+              photo if it is featured.
             </p>
             <div className="form-grid">
               <div className="field">
@@ -1217,6 +1324,16 @@ function PhotoDetail({
                 )}
               </div>
             </div>
+            <PublicFields
+              idPrefix={`${uid}-private`}
+              values={privateValues}
+              errors={privateErrors}
+              disabled={busyAny}
+              onChange={(name, value) => {
+                setPrivateValues((old) => ({ ...old, [name]: value }));
+                setPrivateErrors((old) => ({ ...old, [name]: undefined, ...(name === "publicLink" ? { publicName: undefined } : {}), ...(name === "publicName" ? { publicLink: undefined } : {}) }));
+              }}
+            />
             {privateProblem && (
               <div className="media-alert" role="alert" tabIndex={-1} ref={privateProblemRef}>
                 {privateProblem}
@@ -1257,7 +1374,7 @@ function PhotoDetail({
               target={`version:${item.id}`}
               path={`/api/media/${item.id}/versions?revision=${item.revision}`}
               submitLabel="Upload new version"
-              initial={submissionFrom(item)}
+              initial={{ ...submissionFrom(item), ...publicOf(item) }}
               onDone={(_, described) => void afterVersion(described)}
               onConflict={() => void reload({ reset: false })}
             />

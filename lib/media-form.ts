@@ -93,8 +93,20 @@ export type SubmissionValues = {
   credit: string;
   instagramHandle: string;
   instagramDisplayConsent: boolean;
+  /** Backend 0.41.0, optional: airport code, and a public name with its link (both or neither). */
+  airport?: string;
+  publicName?: string;
+  publicLink?: string;
 };
-export type SubmissionField = "fullName" | "title" | "credit" | "instagramHandle" | "instagramDisplayConsent";
+export type SubmissionField =
+  | "fullName"
+  | "title"
+  | "credit"
+  | "instagramHandle"
+  | "instagramDisplayConsent"
+  | "airport"
+  | "publicName"
+  | "publicLink";
 const submissionLabels = { fullName: "Full name", title: "Photo title", credit: "Photographer credit" } as const;
 const lineControl = /[\u0000-\u001f\u007f-\u009f]/;
 
@@ -114,6 +126,39 @@ export function instagramErrors(handle: string, consent: boolean): Partial<Recor
   else if (consent && normalised === null) errors.instagramDisplayConsent = "Add your Instagram handle, or untick this box.";
   return errors;
 }
+/** openapi `MediaSubmission.airport`, trimmed and upper-cased; empty means none. */
+export function normaliseAirport(raw: string | null | undefined): string | null {
+  const text = (raw ?? "").trim().toUpperCase();
+  return text === "" ? null : text;
+}
+export function airportError(raw: string): string | undefined {
+  const code = normaliseAirport(raw);
+  return code !== null && !/^[A-Z]{3,4}$/.test(code) ? "An airport code is 3 or 4 letters, such as LAX or KJFK." : undefined;
+}
+/** openapi `publicName` (1-100) and `publicLink` (http or https, no spaces, up to 2048): both or neither. */
+export function publicLinkErrors(name: string, link: string): Partial<Record<"publicName" | "publicLink", string>> {
+  const errors: Partial<Record<"publicName" | "publicLink", string>> = {};
+  const n = name.trim();
+  const url = link.trim();
+  if (lineControl.test(name)) errors.publicName = "Public name must be on one line, with no line breaks or control characters.";
+  else if (n.length > 100) errors.publicName = "Public name must be 100 characters or fewer.";
+  if (url) {
+    let valid = /^https?:\/\/\S+$/.test(url) && url.length <= 2048;
+    if (valid) {
+      try {
+        valid = /^https?:$/.test(new URL(url).protocol);
+      } catch {
+        valid = false;
+      }
+    }
+    if (!valid) errors.publicLink = "Public link must be a web address starting with http:// or https://, up to 2048 characters, with no spaces.";
+  }
+  if (!errors.publicName && !errors.publicLink) {
+    if (n && !url) errors.publicLink = "Add the public link for your public name, or clear the name.";
+    else if (url && !n) errors.publicName = "Add the public name for your public link, or clear the link.";
+  }
+  return errors;
+}
 /** Per-field messages mirroring the backend's `MediaSubmission` rules. */
 export function submissionErrors(values: SubmissionValues): Partial<Record<SubmissionField, string>> {
   const errors: Partial<Record<SubmissionField, string>> = {};
@@ -121,17 +166,28 @@ export function submissionErrors(values: SubmissionValues): Partial<Record<Submi
     const message = requiredLine(submissionLabels[field], values[field]);
     if (message) errors[field] = message;
   }
-  return { ...errors, ...instagramErrors(values.instagramHandle, values.instagramDisplayConsent) };
+  const airport = airportError(values.airport ?? "");
+  if (airport) errors.airport = airport;
+  return {
+    ...errors,
+    ...instagramErrors(values.instagramHandle, values.instagramDisplayConsent),
+    ...publicLinkErrors(values.publicName ?? "", values.publicLink ?? ""),
+  };
 }
 /** The submission as the backend takes it: trimmed, the handle normalised (omitted when none). */
 export function submissionOf(values: SubmissionValues) {
   const handle = normaliseInstagramHandle(values.instagramHandle);
+  const airport = normaliseAirport(values.airport);
+  const publicName = (values.publicName ?? "").trim();
+  const publicLink = (values.publicLink ?? "").trim();
   return {
     fullName: values.fullName.trim(),
     title: values.title.trim(),
     credit: values.credit.trim(),
     ...(handle === null ? {} : { instagramHandle: handle }),
     instagramDisplayConsent: handle !== null && values.instagramDisplayConsent,
+    ...(airport === null ? {} : { airport }),
+    ...(publicName && publicLink ? { publicName, publicLink } : {}),
   };
 }
 /** `X-Submission`: base64url (no padding) of the UTF-8 JSON submission. */

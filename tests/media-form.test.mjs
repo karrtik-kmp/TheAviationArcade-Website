@@ -14,6 +14,10 @@ import {
   rebaseLicence,
   publishBlockers,
   sniffImageType,
+  airportError,
+  normaliseAirport,
+  publicLinkErrors,
+  submissionOf,
 } from "../lib/media-form.ts";
 
 const JPEG = [0xff, 0xd8, 0xff, 0xe0];
@@ -260,4 +264,33 @@ test("the rights step applies to any never-published draft without a v1 statemen
   assert.equal(needsRightsStatement(item({ draftVersion: 2, publishedVersion: 2 }, { publishedAt: when })), false, "the live version");
   assert.equal(needsRightsStatement(item({ draftVersion: 2, publishedVersion: null }, { publishedAt: when })), false, "withdrawn, draft was live once");
   assert.equal(needsRightsStatement(item({ draftVersion: 3, publishedVersion: null })), true, "withdrawn item with a newer, never-live draft");
+});
+
+test("airport: trimmed and upper-cased, 3-4 letters, empty means none", () => {
+  assert.equal(normaliseAirport("  kjfk "), "KJFK");
+  assert.equal(normaliseAirport("  "), null);
+  for (const ok of ["", " ", "lax", "KJFK", " egll "]) assert.equal(airportError(ok), undefined, ok);
+  for (const bad of ["LA", "LAXXX", "L4X", "L X"]) assert.ok(airportError(bad), bad);
+});
+
+test("public name and link: both or neither, http(s) only, no spaces, lengths", () => {
+  assert.deepEqual(publicLinkErrors("", ""), {});
+  assert.deepEqual(publicLinkErrors(" Ada ", " https://example.com/a "), {});
+  assert.ok(publicLinkErrors("Ada", "").publicLink);
+  assert.ok(publicLinkErrors("", "https://example.com").publicName);
+  for (const bad of ["ftp://example.com", "javascript:alert(1)", "https://exa mple.com", "example.com", "https://"])
+    assert.ok(publicLinkErrors("Ada", bad).publicLink, bad);
+  assert.equal(publicLinkErrors("a".repeat(100), "https://e.co").publicName, undefined);
+  assert.ok(publicLinkErrors("a".repeat(101), "https://e.co").publicName);
+  assert.ok(publicLinkErrors("Ada", `https://e.co/${"a".repeat(2048)}`).publicLink);
+});
+
+test("submissionOf sends airport and the name-link only when filled, normalised", () => {
+  const base = { fullName: "A", title: "T", credit: "C", instagramHandle: "", instagramDisplayConsent: false };
+  const none = submissionOf(base);
+  assert.ok(!("airport" in none) && !("publicName" in none) && !("publicLink" in none));
+  const full = submissionOf({ ...base, airport: " kjfk ", publicName: " Ada ", publicLink: " https://e.co " });
+  assert.equal(full.airport, "KJFK");
+  assert.equal(full.publicName, "Ada");
+  assert.equal(full.publicLink, "https://e.co");
 });
