@@ -2,20 +2,36 @@ import type { Metadata } from "next";
 import "./globals.css";
 import "@/components/brand-refresh.css";
 import { Providers } from "@/components/Providers";
+import { headers } from "next/headers";
 import { sitePath } from "@/lib/paths";
+import { isIndexableHost, requestHost, SITE_NAME, siteOrigin } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: {
-    default: "Airplane Games | The Aviation Arcade",
-    template: "%s | Airplane Games",
-  },
-  description:
-    "Discover eight aviation games, explore Plane of the Day, and share your aviation photography.",
-  robots: { index: false, follow: false },
-  icons: {
-    icon: sitePath("/media/favicon.png"),
-  },
-};
+const description =
+  "Discover eight aviation games, explore Plane of the Day, and share your aviation photography.";
+
+/** Per request: only the production apex is indexable; every other host sends noindex (fail closed). */
+export async function generateMetadata(): Promise<Metadata> {
+  const host = requestHost(await headers());
+  return {
+    metadataBase: new URL(siteOrigin(host)),
+    title: {
+      default: "Airplane Games | The Aviation Arcade",
+      template: "%s | Airplane Games",
+    },
+    description,
+    robots: isIndexableHost(host) ? { index: true, follow: true } : { index: false, follow: false },
+    icons: {
+      icon: sitePath("/media/favicon.png"),
+    },
+    openGraph: {
+      type: "website",
+      siteName: SITE_NAME,
+      description,
+      images: [{ url: sitePath("/media/hero.jpg") }],
+    },
+    twitter: { card: "summary_large_image", images: [sitePath("/media/hero.jpg")] },
+  };
+}
 
 /**
  * Cookie consent: the client's Termageddon + Usercentrics embed (2026-11-24). Termageddon's translations,

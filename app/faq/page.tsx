@@ -6,7 +6,10 @@ import { visibleCategories, type FaqCategory } from "@/lib/faq";
 import { getFaq } from "@/lib/faq-server";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "FAQ" };
+export const metadata = {
+  title: "FAQ",
+  description: "Answers to the questions players and photographers ask most.",
+};
 
 /** FAQPage structured data from the published answers (plain text; `<` escaped so it can't close the script). */
 function faqJsonLd(categories: FaqCategory[]): string {

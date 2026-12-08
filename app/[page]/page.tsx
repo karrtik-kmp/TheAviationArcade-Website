@@ -143,7 +143,9 @@ export async function generateMetadata({
 }) {
   const { page } = await params;
   const legal = legalPageFor(page);
-  return legal ? { title: legal.label } : {};
+  if (legal) return { title: legal.label };
+  const data = Object.hasOwn(pages, page) ? pages[page] : undefined;
+  return data ? { description: data.subheading ?? paragraphs(data.intro)[0] } : {};
 }
 const paragraphs = (body: string | string[]) =>
   typeof body === "string" ? [body] : body;

@@ -2,7 +2,10 @@ import { SiteLink as Link } from "@/components/SiteLink";
 import { ArrowUpRight } from "@phosphor-icons/react/dist/ssr";
 import { PublicShell } from "@/components/PublicShell";
 import { Catalog } from "@/components/Games";
-export const metadata = { title: "The games" };
+export const metadata = {
+  title: "The games",
+  description: "Eight Games. Countless Challenges. One Aviation Obsession.",
+};
 export default function GamesPage() {
   return (
     <PublicShell>

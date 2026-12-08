@@ -10,8 +10,10 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+  const game = games.find((g) => g.slug === slug);
   return {
-    title: games.find((g) => g.slug === slug)?.name ?? "Game not found",
+    title: game?.name ?? "Game not found",
+    description: game?.description,
   };
 }
 export default async function GamePage({
