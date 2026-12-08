@@ -10,6 +10,7 @@ import {
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import {
+  accountHeaders,
   accountSignInPath,
   accountSignOutPath,
   audiences,
@@ -23,6 +24,7 @@ import { SiteLink } from "@/components/SiteLink";
 import { useAdminWorkspaceUrl } from "@/components/AdminWorkspaceLink";
 import { getFirebaseClient, syncFirebaseSession } from "@/lib/firebase-client";
 import { sendEmailVerification } from "firebase/auth";
+import { sitePath } from "@/lib/paths";
 
 type AccountPageProps = {
   signedOutReturn?: boolean;
@@ -30,6 +32,51 @@ type AccountPageProps = {
   verificationSendFailed?: boolean;
   returnTo?: string;
 };
+
+type Pass = { firstClassPass: boolean; firstClassUntil: string | null };
+
+/** The member's Pass status. Hidden when the website has no backend; no purchase here (Stripe is not built). */
+function PassSection({ sessionKey }: { sessionKey: string | null }) {
+  const [pass, setPass] = useState<Pass | "unavailable" | "hidden" | null>(null);
+  useEffect(() => {
+    const aborter = new AbortController();
+    // Account-change fence: a Pass read under another account answers 409 and shows "unavailable".
+    fetch(sitePath("/api/account/pass"), {
+      cache: "no-store",
+      headers: accountHeaders(sessionKey),
+      signal: aborter.signal,
+    })
+      .then(async (response) => {
+        const body = (await response.json().catch(() => null)) as Partial<Pass> & { unavailable?: boolean } | null;
+        if (response.ok && typeof body?.firstClassPass === "boolean")
+          setPass({ firstClassPass: body.firstClassPass, firstClassUntil: body.firstClassUntil ?? null });
+        else setPass(response.ok && body?.unavailable === false ? "hidden" : "unavailable");
+      })
+      .catch(() => {
+        if (!aborter.signal.aborted) setPass("unavailable");
+      });
+    return () => aborter.abort();
+  }, [sessionKey]);
+  if (pass === "hidden") return null;
+  const until = typeof pass === "object" && pass?.firstClassPass && pass.firstClassUntil ? new Date(pass.firstClassUntil) : null;
+  return (
+    <section className="account-panel" aria-labelledby="pass-heading">
+      <span className="eyebrow">Membership</span>
+      <h2 id="pass-heading">First Class Pass</h2>
+      {pass === null ? (
+        <p role="status">Checking your Pass…</p>
+      ) : pass === "unavailable" ? (
+        <p role="status">Pass status unavailable right now.</p>
+      ) : pass.firstClassPass ? (
+        <p role="status">
+          Active{until && !Number.isNaN(until.getTime()) ? ` until ${until.toLocaleDateString(undefined, { dateStyle: "long" })}` : ""}.
+        </p>
+      ) : (
+        <p role="status">No active Pass.</p>
+      )}
+    </section>
+  );
+}
 
 export function AccountPage({
   signedOutReturn = false,
@@ -210,6 +257,7 @@ export function AccountPage({
               <SignOut size={18} /> Sign out
             </SiteLink>
           </section>
+          <PassSection key={account?.sessionKey ?? ""} sessionKey={account?.sessionKey ?? null} />
           <div className="account-destinations">
             <section className="account-destination">
               <span className="eyebrow">Players</span>
