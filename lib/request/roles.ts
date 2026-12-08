@@ -14,6 +14,8 @@ export const roleStates = ["pending", "active", "rejected", "revoked", "blocked"
 export type RoleName = (typeof roleNames)[number];
 export type RoleState = (typeof roleStates)[number];
 
+// Every schema below parses a backend answer, so none is `.strict()`: an added field is dropped, not a failure that
+// locks every member out (audit 2026-12-08 finding 5). A missing or wrong required field still fails closed.
 const roleName = z.enum(roleNames);
 const roleState = z.enum(roleStates);
 const revision = z.number().int().min(1);
@@ -26,13 +28,12 @@ export const ownRoleSchema = z
     revision,
     requestedAt: z.string(),
     decidedAt: z.string().nullable(),
-  })
-  .strict();
+  });
 export type OwnRole = z.infer<typeof ownRoleSchema>;
 /** openapi `OwnRolesEnvelope`. */
-export const ownRolesEnvelopeSchema = z.object({ roles: z.array(ownRoleSchema) }).strict();
+export const ownRolesEnvelopeSchema = z.object({ roles: z.array(ownRoleSchema) });
 /** openapi `PhotographerRequestResult`. */
-export const photographerRequestResultSchema = z.object({ role: ownRoleSchema, changed: z.boolean() }).strict();
+export const photographerRequestResultSchema = z.object({ role: ownRoleSchema, changed: z.boolean() });
 
 /**
  * openapi `AdminRoleRow`. Every email is for display to admins only, never for authorisation.
@@ -53,16 +54,14 @@ export const adminRoleRowSchema = z
     grantEmail: z.string().nullable(),
     email: z.string().nullable(),
     emailSource: z.enum(["verified_at_request", "typed"]).nullable(),
-  })
-  .strict();
+  });
 export type AdminRoleRow = z.infer<typeof adminRoleRowSchema>;
 /** openapi `RoleRequestList`. */
 export const roleRequestListSchema = z
-  .object({ requests: z.array(adminRoleRowSchema), nextCursor: z.string().nullable() })
-  .strict();
+  .object({ requests: z.array(adminRoleRowSchema), nextCursor: z.string().nullable() });
 export type RoleRequestList = z.infer<typeof roleRequestListSchema>;
 /** openapi `AdminRoleEnvelope`. */
-export const adminRoleEnvelopeSchema = z.object({ role: adminRoleRowSchema }).strict();
+export const adminRoleEnvelopeSchema = z.object({ role: adminRoleRowSchema });
 
 /** What the website knows about the caller's roles for this request. */
 export type RoleSnapshot =
@@ -118,11 +117,19 @@ export function mockRoles(
 /** The principal fields the backend accepts as `AccountPrincipal` (openapi 0.13.0). */
 export const accountPrincipalPattern = /^firebase:[A-Za-z0-9-]{1,64}:[^:/\s\u0000-\u001f]{1,128}$/;
 
+/** One server log line for a backend answer off the contract: where, never values, tokens or bodies. */
+export function logOffContract(method: string, route: string, status: number, error: z.ZodError) {
+  const paths = error.issues.map((issue) => issue.path.join(".") || "(root)").join(" ");
+  console.warn(`backend off contract: ${method} ${route} ${status} ${paths}`);
+}
+
 /** `GET /v1/me/roles` as the member. Never throws for a backend problem. */
 export async function readOwnRoles(client: BackendClient): Promise<RoleSnapshot> {
   try {
     const parsed = ownRolesEnvelopeSchema.safeParse(await client.getJson("/v1/me/roles"));
-    return parsed.success ? { status: "ok", roles: parsed.data.roles } : { status: "unavailable" };
+    if (parsed.success) return { status: "ok", roles: parsed.data.roles };
+    logOffContract("GET", "/v1/me/roles", 200, parsed.error);
+    return { status: "unavailable" };
   } catch (error) {
     if (error instanceof BackendNotConnected) return { status: "not-connected" };
     if (error instanceof BackendError) return { status: "unavailable" };

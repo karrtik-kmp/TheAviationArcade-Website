@@ -16,7 +16,10 @@ const row = { role: "admin", state: "active", revision: 1, requestedAt: "2026-11
 
 test("readOwnRoles keeps contract answers and turns every backend problem into no role", async () => {
   assert.deepEqual(await readOwnRoles(client({ roles: [row] })), { status: "ok", roles: [row] });
-  assert.deepEqual(await readOwnRoles(client({ roles: [{ ...row, extra: 1 }] })), { status: "unavailable" });
+  assert.deepEqual(await readOwnRoles(client({ roles: [{ ...row, grantedBy: "x" }], next: null })), { status: "ok", roles: [row] });
+  const missing = { ...row };
+  delete missing.decidedAt;
+  assert.deepEqual(await readOwnRoles(client({ roles: [missing] })), { status: "unavailable" });
   assert.deepEqual(await readOwnRoles(client({ roles: [{ ...row, role: "owner" }] })), { status: "unavailable" });
   assert.deepEqual(await readOwnRoles(client(new BackendNotConnected())), { status: "not-connected" });
   assert.deepEqual(await readOwnRoles(client(new BackendError(429, "rate_limited"))), { status: "unavailable" });
@@ -69,4 +72,16 @@ test("the role schemas match the vendored openapi contract", async () => {
         assert.ok(yaml.includes(`/v1/admin/accounts/{principal}/roles/${role}/${action}:`), `${role} ${action} exists`);
   assert.ok(yaml.includes("/v1/admin/accounts/{principal}/roles/{role}/revoke:"));
   assert.ok(yaml.includes("/v1/admin/accounts/{principal}/roles/admin/email:"));
+});
+
+test("an answer off the contract logs method, route, status and issue paths only", async () => {
+  const lines = [];
+  const warn = console.warn;
+  console.warn = (line) => lines.push(line);
+  try {
+    await readOwnRoles(client({ roles: [{ ...row, role: "owner", state: "secret-value" }] }));
+  } finally {
+    console.warn = warn;
+  }
+  assert.deepEqual(lines, ["backend off contract: GET /v1/me/roles 200 roles.0.role roles.0.state"]);
 });

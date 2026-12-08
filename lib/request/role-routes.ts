@@ -6,7 +6,7 @@
  */
 import { HttpError, respond } from "../errors.ts";
 import { BackendError, BackendNotConnected } from "./backend.ts";
-import { photographerRequestResultSchema } from "./roles.ts";
+import { logOffContract, photographerRequestResultSchema } from "./roles.ts";
 import { route, type RouteContext } from "./router.ts";
 import type { ZodType } from "zod";
 
@@ -39,7 +39,7 @@ function backendFailure(error: unknown): never {
   throw error;
 }
 
-async function call<T>(schema: ZodType<T>, run: () => Promise<unknown>): Promise<T> {
+async function call<T>(schema: ZodType<T>, method: string, route: string, run: () => Promise<unknown>): Promise<T> {
   let answer: unknown;
   try {
     answer = await run();
@@ -47,7 +47,10 @@ async function call<T>(schema: ZodType<T>, run: () => Promise<unknown>): Promise
     backendFailure(error);
   }
   const parsed = schema.safeParse(answer);
-  if (!parsed.success) throw new HttpError(502, "The game backend answered off its contract.", "BACKEND_CONTRACT");
+  if (!parsed.success) {
+    logOffContract(method, route, 200, parsed.error);
+    throw new HttpError(502, "The game backend answered off its contract.", "BACKEND_CONTRACT");
+  }
   return parsed.data;
 }
 
@@ -56,7 +59,7 @@ async function requestPhotographer(ctx: Ctx) {
   if (!ctx.principal.emailVerified)
     throw new HttpError(403, "Verify your email address before you send photos.", "EMAIL_UNVERIFIED");
   try {
-    const result = await call(photographerRequestResultSchema, () =>
+    const result = await call(photographerRequestResultSchema, "POST", "/v1/me/roles/photographer", () =>
       ctx.backend(ctx.principal.bearer).send("POST", "/v1/me/roles/photographer", undefined),
     );
     return respond(result, result.changed ? 201 : 200);
