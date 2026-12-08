@@ -1,9 +1,10 @@
 import { PublicShell } from "@/components/PublicShell";
 import { Featured } from "@/components/Featured";
-export const metadata = {
+import { pageMetadata } from "@/lib/seo";
+export const metadata = pageMetadata({
   title: "Plane of the Day",
   description: "One Plane. One Story. Every Day.",
-};
+});
 export default function PotdPage() {
   return (
     <PublicShell>

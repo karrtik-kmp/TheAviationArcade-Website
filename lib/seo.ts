@@ -5,6 +5,9 @@ import { sitePath } from "./paths.ts";
 /** The only host search engines may index. `www.` redirects to it; every other host is a dev or preview copy. */
 export const PRODUCTION_HOST = "playairplanegames.com";
 export const SITE_NAME = "The Aviation Arcade";
+/** The root description: the home page's and the fallback for any page without its own copy. */
+export const SITE_DESCRIPTION =
+  "Discover eight aviation games, explore Plane of the Day, and share your aviation photography.";
 
 /** Information pages of `app/[page]` besides the legal ones (kept in step by tests/seo.test.mjs). */
 const infoSlugs = ["get-the-app", "about", "how-to-play"];
@@ -17,6 +20,29 @@ export function requestHost(headers: Pick<Headers, "get">): string {
 }
 
 export const isIndexableHost = (host: string) => host === PRODUCTION_HOST;
+
+/**
+ * Page metadata with its own Open Graph and Twitter title and description. Next shallow-merges `openGraph`
+ * and `twitter`, so each page must repeat siteName and the share image or the root layout's are lost.
+ */
+export function pageMetadata({ title, description }: { title: string; description: string }) {
+  const image = sitePath("/media/hero.jpg");
+  return {
+    title,
+    description,
+    openGraph: { type: "website" as const, siteName: SITE_NAME, title, description, images: [{ url: image }] },
+    twitter: { card: "summary_large_image" as const, title, description, images: [image] },
+  };
+}
+
+/** Plain text cut to `max` characters at a word boundary, with an ellipsis when it was cut. */
+export function excerpt(text: string, max = 160): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  if (flat.length <= max) return flat;
+  const cut = flat.slice(0, max);
+  const at = cut.lastIndexOf(" ");
+  return `${at > 0 ? cut.slice(0, at) : cut}…`;
+}
 
 /** metadataBase: the apex for the production host, the request's own origin elsewhere (only for absolute URLs). */
 export function siteOrigin(host: string): string {

@@ -4,10 +4,12 @@ import { PublicShell } from "@/components/PublicShell";
 import { SiteLink as Link } from "@/components/SiteLink";
 import { CLIENT_CATEGORIES } from "@/lib/marketplace";
 import { getMarketplaceCategories, searchMarketplace } from "@/lib/marketplace-server";
+import { pageMetadata, SITE_DESCRIPTION } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 const FEATURED_MAX = 6;
-export const metadata = { title: "Aviation Marketplace" };
+// The page has no copy beyond its heading and disclosure, so the root description stands.
+export const metadata = pageMetadata({ title: "Aviation Marketplace", description: SITE_DESCRIPTION });
 
 /**
  * Featured row (staff-marked products; the backend lists them first), then the category menu: categories with

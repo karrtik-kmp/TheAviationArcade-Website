@@ -3,8 +3,11 @@ import { PhotographerAccess, SubmissionsClosed } from "@/components/Photographer
 import { requireArea } from "@/lib/access";
 import { roleRow } from "@/lib/request/roles";
 import { deploymentRolesSource } from "@/lib/request/worker";
+import { pageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+// The page's own heading (components/PhotographerAccess.tsx) is its description.
+export const metadata = pageMetadata({ title: "Share Your Aviation Photography", description: "Your Best Shot Deserves Some Air Time." });
 
 export default async function ContributePage() {
   const access = await requireArea("photographer");

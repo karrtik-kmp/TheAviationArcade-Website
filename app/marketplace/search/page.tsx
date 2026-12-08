@@ -3,6 +3,7 @@ import { AffiliateDisclosure, MarketplaceCrumbs, MarketplaceGrid, MarketplacePag
 import { PublicShell } from "@/components/PublicShell";
 import { SiteLink as Link } from "@/components/SiteLink";
 import { getMarketplaceCategories, searchMarketplace } from "@/lib/marketplace-server";
+import { pageMetadata, SITE_DESCRIPTION } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -11,7 +12,10 @@ const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : "
 /** The query in the title: screen readers announce it on load, where the role="status" count is not. */
 export async function generateMetadata({ searchParams }: Props) {
   const q = one((await searchParams).q).trim().slice(0, 100);
-  return { title: q ? `“${q}” · Search · Marketplace` : "Search · Marketplace", robots: { index: false } };
+  return {
+    ...pageMetadata({ title: q ? `“${q}” · Search · Marketplace` : "Search · Marketplace", description: SITE_DESCRIPTION }),
+    robots: { index: false },
+  };
 }
 
 /** Search and category filter, done by the backend (?q=&in=<cat>[/<sub>]&page=N). */

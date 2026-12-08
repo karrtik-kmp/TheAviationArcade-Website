@@ -4,6 +4,7 @@ import { PublicShell } from "@/components/PublicShell";
 import { ranks } from "@/lib/catalog";
 import { legalPageFor } from "@/lib/legal";
 import { LegalPage } from "@/components/LegalPage";
+import { pageMetadata, SITE_DESCRIPTION } from "@/lib/seo";
 type Section = {
   title: string;
   body: string | string[];
@@ -143,9 +144,11 @@ export async function generateMetadata({
 }) {
   const { page } = await params;
   const legal = legalPageFor(page);
-  if (legal) return { title: legal.label };
+  if (legal) return pageMetadata({ title: legal.label, description: SITE_DESCRIPTION });
   const data = Object.hasOwn(pages, page) ? pages[page] : undefined;
-  return data ? { description: data.subheading ?? paragraphs(data.intro)[0] } : {};
+  return data
+    ? pageMetadata({ title: data.title, description: data.subheading ?? paragraphs(data.intro)[0] })
+    : {};
 }
 const paragraphs = (body: string | string[]) =>
   typeof body === "string" ? [body] : body;

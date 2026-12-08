@@ -4,10 +4,7 @@ import "@/components/brand-refresh.css";
 import { Providers } from "@/components/Providers";
 import { headers } from "next/headers";
 import { sitePath } from "@/lib/paths";
-import { isIndexableHost, requestHost, SITE_NAME, siteOrigin } from "@/lib/seo";
-
-const description =
-  "Discover eight aviation games, explore Plane of the Day, and share your aviation photography.";
+import { isIndexableHost, requestHost, SITE_DESCRIPTION, SITE_NAME, siteOrigin } from "@/lib/seo";
 
 /** Per request: only the production apex is indexable; every other host sends noindex (fail closed). */
 export async function generateMetadata(): Promise<Metadata> {
@@ -18,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
       default: "Airplane Games | The Aviation Arcade",
       template: "%s | Airplane Games",
     },
-    description,
+    description: SITE_DESCRIPTION,
     robots: isIndexableHost(host) ? { index: true, follow: true } : { index: false, follow: false },
     icons: {
       icon: sitePath("/media/favicon.png"),
@@ -26,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: {
       type: "website",
       siteName: SITE_NAME,
-      description,
+      description: SITE_DESCRIPTION,
       images: [{ url: sitePath("/media/hero.jpg") }],
     },
     twitter: { card: "summary_large_image", images: [sitePath("/media/hero.jpg")] },

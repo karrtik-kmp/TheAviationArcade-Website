@@ -10,6 +10,13 @@ import { GameCard } from "@/components/Games";
 import { Featured } from "@/components/Featured";
 import { games, photographer, photographerUrl } from "@/lib/catalog";
 import { sitePath } from "@/lib/paths";
+import { pageMetadata, SITE_DESCRIPTION } from "@/lib/seo";
+const homeTitle = "Airplane Games | The Aviation Arcade";
+/** Absolute title: the root layout's template would add a second "| Airplane Games" suffix. */
+export const metadata = {
+  ...pageMetadata({ title: homeTitle, description: SITE_DESCRIPTION }),
+  title: { absolute: homeTitle },
+};
 /** The homepage's three games and their teaser copy (client, website notes 1). */
 const homeGames = [
   {

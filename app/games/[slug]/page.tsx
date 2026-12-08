@@ -4,6 +4,7 @@ import { PublicShell } from "@/components/PublicShell";
 import { GameVisual } from "@/components/Games";
 import { roundelFor } from "@/lib/game-art";
 import { games } from "@/lib/catalog";
+import { pageMetadata, SITE_DESCRIPTION } from "@/lib/seo";
 export async function generateMetadata({
   params,
 }: {
@@ -11,10 +12,10 @@ export async function generateMetadata({
 }) {
   const { slug } = await params;
   const game = games.find((g) => g.slug === slug);
-  return {
+  return pageMetadata({
     title: game?.name ?? "Game not found",
-    description: game?.description,
-  };
+    description: game?.description ?? SITE_DESCRIPTION,
+  });
 }
 export default async function GamePage({
   params,

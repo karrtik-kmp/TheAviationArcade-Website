@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { AffiliateDisclosure, MarketplaceCrumbs, MarketplaceGrid, MarketplacePages, MarketplaceSearch } from "@/components/Marketplace";
 import { PublicShell } from "@/components/PublicShell";
 import { getMarketplaceCategories, getMarketplacePage } from "@/lib/marketplace-server";
+import { pageMetadata, SITE_DESCRIPTION } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,11 @@ async function find(params: Props["params"]) {
 
 export async function generateMetadata({ params }: Props) {
   const found = await find(params);
-  return { title: found ? `${found.sub.name} · ${found.cat.name} · Marketplace` : "Not found" };
+  // No listing copy beyond the names, so the root description stands.
+  return pageMetadata({
+    title: found ? `${found.sub.name} · ${found.cat.name} · Marketplace` : "Not found",
+    description: SITE_DESCRIPTION,
+  });
 }
 
 /** One subcategory, paginated (?page=N) so a full subcategory never puts every widget on one page. */

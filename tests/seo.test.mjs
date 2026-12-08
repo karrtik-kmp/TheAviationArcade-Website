@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { isIndexableHost, requestHost, robotsText, sitemapPaths, sitemapXml } from "../lib/seo.ts";
+import { excerpt, isIndexableHost, pageMetadata, requestHost, robotsText, sitemapPaths, sitemapXml, SITE_NAME } from "../lib/seo.ts";
 
 test("the apex host is allowed and points at the sitemap", () => {
   const text = robotsText("playairplanegames.com");
@@ -29,6 +29,29 @@ test("the sitemap lists public pages on the apex and leaves private ones out", (
     assert.ok(xml.includes(`<loc>https://playairplanegames.com${p}</loc>`), p);
   assert.ok(xml.includes("<loc>https://playairplanegames.com/</loc>"));
   assert.doesNotMatch(xml, /\/(account|sign-in|sign-out|play|api|search)\b/);
+});
+
+test("pageMetadata sets the page's own Open Graph and Twitter title and description, keeping siteName and the share image", () => {
+  const m = pageMetadata({ title: "FAQ", description: "Own copy." });
+  assert.equal(m.title, "FAQ");
+  assert.equal(m.description, "Own copy.");
+  assert.equal(m.openGraph.title, "FAQ");
+  assert.equal(m.openGraph.description, "Own copy.");
+  assert.equal(m.openGraph.siteName, SITE_NAME);
+  assert.deepEqual(m.openGraph.images, [{ url: "/media/hero.jpg" }]);
+  assert.equal(m.twitter.card, "summary_large_image");
+  assert.equal(m.twitter.title, "FAQ");
+  assert.equal(m.twitter.description, "Own copy.");
+  assert.deepEqual(m.twitter.images, ["/media/hero.jpg"]);
+});
+
+test("excerpt keeps short text and cuts long text at a word boundary", () => {
+  assert.equal(excerpt("  Short   text\n here. "), "Short text here.");
+  const long = "word ".repeat(60).trim();
+  const cut = excerpt(long);
+  assert.ok(cut.endsWith("…"));
+  assert.ok(cut.length <= 161, String(cut.length));
+  assert.match(cut, /^(word )*word…$/);
 });
 
 test("the information slugs match app/[page]", () => {

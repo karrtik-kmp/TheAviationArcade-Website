@@ -4,12 +4,13 @@ import { PublicShell } from "@/components/PublicShell";
 import { faqAnswerText } from "@/lib/faq-answer";
 import { visibleCategories, type FaqCategory } from "@/lib/faq";
 import { getFaq } from "@/lib/faq-server";
+import { pageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
-export const metadata = {
+export const metadata = pageMetadata({
   title: "FAQ",
   description: "Answers to the questions players and photographers ask most.",
-};
+});
 
 /** FAQPage structured data from the published answers (plain text; `<` escaped so it can't close the script). */
 function faqJsonLd(categories: FaqCategory[]): string {

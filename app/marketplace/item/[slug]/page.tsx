@@ -3,6 +3,7 @@ import { AffiliateDisclosure, BookshopFrame, MarketplaceCrumbs } from "@/compone
 import { PublicShell } from "@/components/PublicShell";
 import { paragraphs, safeOutbound } from "@/lib/marketplace";
 import { getMarketplaceProduct } from "@/lib/marketplace-server";
+import { excerpt, pageMetadata, SITE_DESCRIPTION } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +11,11 @@ type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props) {
   const product = await getMarketplaceProduct((await params).slug);
-  return { title: product ? `${product.title} · Marketplace` : "Not found" };
+  // The product's own description (Josh's text), cut to ~160 characters.
+  return pageMetadata({
+    title: product ? `${product.title} · Marketplace` : "Not found",
+    description: product ? excerpt(product.description) : SITE_DESCRIPTION,
+  });
 }
 
 /** One product: Bookshop's widget, Josh's text as plain paragraphs (M4), the affiliate link (M3). No price, no checkout. */
