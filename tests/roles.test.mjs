@@ -76,12 +76,12 @@ test("the role schemas match the vendored openapi contract", async () => {
 
 test("an answer off the contract logs method, route, status and issue paths only", async () => {
   const lines = [];
-  const warn = console.warn;
-  console.warn = (line) => lines.push(line);
+  const error = console.error;
+  console.error = (...args) => lines.push(args);
   try {
     await readOwnRoles(client({ roles: [{ ...row, role: "owner", state: "secret-value" }] }));
   } finally {
-    console.warn = warn;
+    console.error = error;
   }
-  assert.deepEqual(lines, ["backend off contract: GET /v1/me/roles 200 roles.0.role roles.0.state"]);
+  assert.deepEqual(lines, [["Backend answer off contract", "GET", "/v1/me/roles", 200, "roles.0.role,roles.0.state"]]);
 });

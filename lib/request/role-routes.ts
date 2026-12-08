@@ -6,7 +6,7 @@
  */
 import { HttpError, respond } from "../errors.ts";
 import { BackendError, BackendNotConnected } from "./backend.ts";
-import { logOffContract, photographerRequestResultSchema } from "./roles.ts";
+import { photographerRequestResultSchema } from "./roles.ts";
 import { route, type RouteContext } from "./router.ts";
 import type { ZodType } from "zod";
 
@@ -48,7 +48,9 @@ async function call<T>(schema: ZodType<T>, method: string, route: string, run: (
   }
   const parsed = schema.safeParse(answer);
   if (!parsed.success) {
-    logOffContract(method, route, 200, parsed.error);
+    // Issue paths only, never values or the token (audit 2026-12-08 finding 5).
+    const paths = parsed.error.issues.slice(0, 10).map((issue) => issue.path.join(".") || "(root)");
+    console.error("Backend answer off contract", method, route, 200, paths.join(","));
     throw new HttpError(502, "The game backend answered off its contract.", "BACKEND_CONTRACT");
   }
   return parsed.data;

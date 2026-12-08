@@ -14,8 +14,6 @@ export const roleStates = ["pending", "active", "rejected", "revoked", "blocked"
 export type RoleName = (typeof roleNames)[number];
 export type RoleState = (typeof roleStates)[number];
 
-// Every schema below parses a backend answer, so none is `.strict()`: an added field is dropped, not a failure that
-// locks every member out (audit 2026-12-08 finding 5). A missing or wrong required field still fails closed.
 const roleName = z.enum(roleNames);
 const roleState = z.enum(roleStates);
 const revision = z.number().int().min(1);
@@ -117,18 +115,14 @@ export function mockRoles(
 /** The principal fields the backend accepts as `AccountPrincipal` (openapi 0.13.0). */
 export const accountPrincipalPattern = /^firebase:[A-Za-z0-9-]{1,64}:[^:/\s\u0000-\u001f]{1,128}$/;
 
-/** One server log line for a backend answer off the contract: where, never values, tokens or bodies. */
-export function logOffContract(method: string, route: string, status: number, error: z.ZodError) {
-  const paths = error.issues.map((issue) => issue.path.join(".") || "(root)").join(" ");
-  console.warn(`backend off contract: ${method} ${route} ${status} ${paths}`);
-}
-
 /** `GET /v1/me/roles` as the member. Never throws for a backend problem. */
 export async function readOwnRoles(client: BackendClient): Promise<RoleSnapshot> {
   try {
     const parsed = ownRolesEnvelopeSchema.safeParse(await client.getJson("/v1/me/roles"));
     if (parsed.success) return { status: "ok", roles: parsed.data.roles };
-    logOffContract("GET", "/v1/me/roles", 200, parsed.error);
+    // Issue paths only, never values or the token: an off-contract answer locks staff out, so it must be visible.
+    const paths = parsed.error.issues.slice(0, 10).map((issue) => issue.path.join(".") || "(root)");
+    console.error("Backend answer off contract", "GET", "/v1/me/roles", 200, paths.join(","));
     return { status: "unavailable" };
   } catch (error) {
     if (error instanceof BackendNotConnected) return { status: "not-connected" };
@@ -146,9 +140,8 @@ export function holdsRole(snapshot: RoleSnapshot, role: RoleName) {
 }
 
 /**
- * The admin role actions on the backend (shared with the Admin repo). Since API 0.32.0 a verified account
- * turns photographer on itself, so there is no approve or reject. Granting admin stays with the backend's
- * operator command.
+ * The admin actions the website offers. Granting admin stays with the backend's operator command. Since API 0.32.0 a
+ * verified account turns photo submission on itself, so there is no approve or reject (those routes are 404).
  */
 export const roleActions = {
   block: ["photographer"],
