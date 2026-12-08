@@ -1,24 +1,10 @@
 import { SiteLink as Link } from "@/components/SiteLink";
-import { AFFILIATE_DISCLOSURE, bookshopFrameUrl, type MarketplaceCategory, type MarketplaceProduct } from "@/lib/marketplace";
+import { AFFILIATE_DISCLOSURE, type MarketplaceCategory, type MarketplaceProduct } from "@/lib/marketplace";
+import { BookshopFrame } from "@/components/BookshopFrame";
 import { sitePath } from "@/lib/paths";
 import "@/components/marketplace.css";
 
-/** Bookshop's own widget (cover, title, its price and buy link), lazy and fixed-size (M2). No script of ours. */
-export function BookshopFrame({ product }: { product: MarketplaceProduct }) {
-  const src = bookshopFrameUrl(product);
-  if (!src) return null;
-  return (
-    <iframe
-      className="bookshop-frame"
-      src={src}
-      title={`${product.title} on Bookshop.org`}
-      loading="lazy"
-      width="450"
-      height="268"
-      sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
-    />
-  );
-}
+export { BookshopFrame } from "@/components/BookshopFrame";
 
 export function AffiliateDisclosure() {
   return <p className="affiliate-disclosure">{AFFILIATE_DISCLOSURE}</p>;

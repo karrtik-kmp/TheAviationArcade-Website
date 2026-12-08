@@ -63,12 +63,9 @@ export default function RootLayout({
           href={sitePath("/fonts/Poppins-Regular.woff2")}
           crossOrigin="anonymous"
         />
-        {/* The consent blocker is the first script, so it can hold back cookie-setting scripts until the
-            visitor consents. It is also React's last <head> node: Usercentrics inserts its own scripts
-            after it before React hydrates, and nodes after React's last one don't break hydration. */}
-        <link rel="preconnect" href="//privacy-proxy.usercentrics.eu" />
-        <link rel="preload" href="//privacy-proxy.usercentrics.eu/latest/uc-block.bundle.js" as="script" />
-        <script src="https://privacy-proxy.usercentrics.eu/latest/uc-block.bundle.js" />
+        {/* No Usercentrics auto-blocker (uc-block): the client's settings list no service for it to block, and it
+            held up the first paint by 1–1.4 s on dev. Third parties are gated by hand instead (BookshopFrame).
+            The banner loader below stays async. User ruling 2026-12-08. */}
       </head>
       <body>
         {/* The banner loader starts from here for the same hydration reason. */}

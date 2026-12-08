@@ -52,6 +52,21 @@
   border-radius: 8px;
   background: #fff;
 }
+/* The same box before consent, so nothing shifts when the widget loads. */
+.bookshop-frame.bookshop-consent {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 20px;
+  background: var(--panel, transparent);
+  color: var(--ink);
+}
+.bookshop-consent p {
+  margin: 0;
+  color: var(--muted);
+}
 .mkt-pages {
   display: flex;
   flex-wrap: wrap;
