@@ -79,9 +79,9 @@ test("media schemas list the contract's required keys", () => {
   // MediaEditRequest: only revision is required; anyOf needs one of licence, description, title, fullName, instagram.
   const editBlock = block("MediaEditRequest");
   assert.deepEqual(list(editBlock, "required"), ["revision"]);
-  for (const key of ["licence", "description", "title", "fullName", "instagram"])
+  for (const key of ["licence", "description", "title", "fullName", "instagram", "airport", "publicLink"])
     assert.ok(editBlock.includes(`- required: [${key}]`), key);
-  const editKeys = ["description", "fullName", "instagram", "licence", "note", "revision", "title"];
+  const editKeys = ["airport", "description", "fullName", "instagram", "licence", "note", "publicLink", "revision", "title"];
   assert.deepEqual(Object.keys(media.mediaEditRequestObject.shape).sort(), editKeys);
   assert.deepEqual(propertyNames(editBlock).sort(), editKeys);
   // MediaRightsRequest: v1 alone, or v2 with the submission.
@@ -898,4 +898,14 @@ test("an item with a review and a private submission parses; the reason keeps it
     Object.keys(submissionErrors({ fullName: "", title: "", credit: "", instagramHandle: "", instagramDisplayConsent: true })).sort(),
     ["credit", "fullName", "instagramDisplayConsent", "title"],
   );
+});
+
+test("0.41.0 submission fields: airport, and publicName with publicLink together", () => {
+  const ok = { fullName: "Jane", title: "Threshold", credit: "Jane" };
+  assert.ok(media.mediaSubmissionSchema.safeParse({ ...ok, airport: " egll ", publicName: "Jane", publicLink: "https://x.org" }).success);
+  assert.ok(media.mediaSubmissionSchema.safeParse(ok).success, "all optional");
+  assert.ok(!media.mediaSubmissionSchema.safeParse({ ...ok, publicName: "Jane" }).success, "name without link");
+  assert.ok(!media.mediaSubmissionSchema.safeParse({ ...ok, publicLink: "https://x.org" }).success, "link without name");
+  assert.ok(!media.mediaSubmissionSchema.safeParse({ ...ok, airport: "EG" }).success);
+  assert.ok(!media.mediaSubmissionSchema.safeParse({ ...ok, publicName: "J", publicLink: "javascript:1" }).success);
 });

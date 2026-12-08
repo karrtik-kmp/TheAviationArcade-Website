@@ -70,14 +70,50 @@ const cacheWith = (backend, c, extra = {}) =>
 
 // ===== Contract parse =====
 
-test("parse accepts the contract shape and keeps only public fields", () => {
+test("parse accepts the 0.33.0 shape and drops its staff photographer and ungated instagram", () => {
   const parsed = parsePlaneOfTheDay(body());
   assert.equal(parsed.day, "2026-11-27");
   const [f] = parsed.features;
-  assert.deepEqual(Object.keys(f).sort(), ["aircraft", "date", "description", "id", "image", "title"]);
   assert.equal(f.image.licence.credit, "A. Pilot");
+  assert.deepEqual([f.airport, f.photographer, f.photographerLink, f.instagram], [null, "", null, ""]);
   assert.ok(!JSON.stringify(parsed).includes("someone"), "instagram never leaves the reader");
   assert.ok(!JSON.stringify(parsed).includes("Staff-typed"), "photographer never leaves the reader");
+});
+
+const current = (overrides = {}) =>
+  feature({
+    photographer: "Jane Spotter",
+    airport: "EGLL",
+    photographerLink: { name: "Jane Spotter", url: "https://example.org/jane" },
+    ...overrides,
+  });
+
+test("parse accepts the 0.41.0 shape and keeps the photographer's public fields", () => {
+  const [f] = parsePlaneOfTheDay(body([current()])).features;
+  assert.deepEqual(Object.keys(f).sort(), [
+    "aircraft", "airport", "date", "description", "id", "image", "instagram", "photographer", "photographerLink", "title",
+  ]);
+  assert.equal(f.airport, "EGLL");
+  assert.equal(f.photographer, "Jane Spotter");
+  assert.deepEqual(f.photographerLink, { name: "Jane Spotter", url: "https://example.org/jane" });
+  assert.equal(f.instagram, "@someone");
+  const [g] = parsePlaneOfTheDay(body([current({ airport: null, photographerLink: null, instagram: "" })])).features;
+  assert.deepEqual([g.airport, g.photographerLink, g.instagram], [null, null, ""]);
+});
+
+test("parse refuses a 0.41.0 feature off the contract", () => {
+  for (const bad of [
+    { airport: "egll" },
+    { airport: "EG" },
+    { photographerLink: { name: "", url: "https://x.org" } },
+    { photographerLink: { name: "J", url: "javascript:alert(1)" } },
+    { photographerLink: { name: "J", url: "https://x.org", extra: 1 } },
+    { instagram: "someone" },
+    { photographer: "x".repeat(101) },
+  ])
+    assert.equal(parsePlaneOfTheDay(body([current(bad)])), null, JSON.stringify(bad));
+  const { photographerLink, ...partial } = current();
+  assert.equal(parsePlaneOfTheDay(body([partial])), null, "airport without photographerLink is neither shape");
 });
 
 test("parse accepts an empty list", () => {

@@ -9,7 +9,9 @@
  * matters for a stale copy, where a link past it is served as no image, never a dead one. The last good copy is
  * served for up to a day when the backend fails, times out or answers 429 (Retry-After honoured, up to 10 min).
  * A body that doesn't match the contract counts as a failure.
- * `instagram` is checked and dropped: it is not gated on the photographer's display consent yet (WB-HOM-05).
+ * Accepts the 0.33.0 feature shape and the 0.41.0 one (`airport`, `photographerLink`; `photographer` = the
+ * photographer's own public name; `instagram` only under display consent). On the old shape `photographer` is
+ * staff text and `instagram` isn't consent-gated, so both are dropped. Drop the old shape once every backend is 0.41.0.
  * Relative imports only (unit-tested with node --test).
  */
 import { publicReadHeaders } from "./visitor-ip.ts";
@@ -35,6 +37,14 @@ export type PotdFeature = {
   aircraft: string;
   description: string;
   image: PotdImage;
+  /** ICAO or IATA code (0.41.0); null when none or on an older backend. */
+  airport: string | null;
+  /** The photographer's own public name (0.41.0); "" when none or on an older backend. */
+  photographer: string;
+  /** Render with rel="nofollow noopener noreferrer ugc". */
+  photographerLink: { name: string; url: string } | null;
+  /** `@handle`, present only under the photographer's display consent (0.41.0); "" otherwise. */
+  instagram: string;
 };
 export type PlaneOfTheDay = { day: string; features: PotdFeature[] };
 
@@ -122,17 +132,47 @@ function parseImage(value: unknown): PotdImage | null {
   };
 }
 
+const OLD_FEATURE_KEYS = ["id", "date", "title", "aircraft", "photographer", "instagram", "description", "image"];
+const FEATURE_KEYS = [...OLD_FEATURE_KEYS, "airport", "photographerLink"];
+const AIRPORT = /^[A-Z]{3,4}$/;
+const INSTAGRAM = /^@[A-Za-z0-9._]{1,30}$/;
+
+function parseLink(value: unknown): { name: string; url: string } | null | undefined {
+  if (value === null) return null;
+  if (!isObject(value) || !exactKeys(value, ["name", "url"])) return undefined;
+  const { name, url } = value;
+  if (typeof name !== "string" || name.length < 1 || name.length > 100) return undefined;
+  if (typeof url !== "string" || url.length > 2048 || !/^https?:\/\/\S+$/.test(url) || protocolOf(url) === null)
+    return undefined;
+  return { name, url };
+}
+
 function parseFeature(value: unknown): PotdFeature | null {
-  const keys = ["id", "date", "title", "aircraft", "photographer", "instagram", "description", "image"];
-  if (!isObject(value) || !exactKeys(value, keys)) return null;
+  if (!isObject(value)) return null;
+  const current = exactKeys(value, FEATURE_KEYS);
+  if (!current && !exactKeys(value, OLD_FEATURE_KEYS)) return null;
   const { id, date, title, aircraft, photographer, instagram, description } = value;
   if (typeof id !== "string" || !FEATURE_ID.test(id) || !isDay(date)) return null;
   for (const field of [title, aircraft, photographer, instagram, description])
     if (typeof field !== "string") return null;
   const image = parseImage(value.image);
   if (!image) return null;
-  // `photographer` is staff-typed and `instagram` is not consent-gated: neither leaves this module.
-  return { id, date, title: title as string, aircraft: aircraft as string, description: description as string, image };
+  const base = { id, date, title: title as string, aircraft: aircraft as string, description: description as string, image };
+  // Before 0.41.0 `photographer` was staff text and `instagram` wasn't consent-gated: neither leaves this module.
+  if (!current) return { ...base, airport: null, photographer: "", photographerLink: null, instagram: "" };
+  const { airport } = value;
+  if (airport !== null && (typeof airport !== "string" || !AIRPORT.test(airport))) return null;
+  if ((photographer as string).length > 100) return null;
+  if (instagram !== "" && !INSTAGRAM.test(instagram as string)) return null;
+  const photographerLink = parseLink(value.photographerLink);
+  if (photographerLink === undefined) return null;
+  return {
+    ...base,
+    airport: airport as string | null,
+    photographer: photographer as string,
+    photographerLink,
+    instagram: instagram as string,
+  };
 }
 
 /** Checks a `PlaneOfTheDay` body. Returns null when anything doesn't match the contract. */

@@ -135,11 +135,18 @@ export const mediaSubmissionObject = z
     credit: submittedText200,
     instagramHandle: submittedHandle.optional(),
     instagramDisplayConsent: z.boolean().optional(),
+    // 0.41.0, all optional; publicName and publicLink go together.
+    airport: z.string().regex(/^\s*[A-Za-z]{3,4}\s*$/).nullable().optional(),
+    publicName: z.string().min(1).max(100).nullable().optional(),
+    publicLink: z.string().max(2048).regex(/^https?:\/\/\S+$/).nullable().optional(),
   })
   .strict();
 export const mediaSubmissionSchema = mediaSubmissionObject
   .refine((value) => !value.instagramDisplayConsent || normaliseInstagramHandle(value.instagramHandle) !== null, {
     message: "display consent needs a handle",
+  })
+  .refine((value) => ((value.publicName ?? null) === null) === ((value.publicLink ?? null) === null), {
+    message: "publicName and publicLink go together",
   });
 export type MediaSubmission = z.infer<typeof mediaSubmissionSchema>;
 
@@ -176,6 +183,10 @@ export const mediaItemSubmissionSchema = z
     fullName: text200.nullable(),
     instagramHandle: z.string().regex(instagramHandlePattern).nullable(),
     instagramDisplayConsent: z.boolean(),
+    // 0.41.0 makes these three required; optional until every backend is 0.41.0, then drop `.optional()`.
+    airport: z.string().regex(/^[A-Z]{3,4}$/).nullable().optional(),
+    publicName: z.string().min(1).max(100).nullable().optional(),
+    publicLink: z.string().max(2048).regex(/^https?:\/\/\S+$/).nullable().optional(),
   })
   .strict();
 export type MediaItemSubmission = z.infer<typeof mediaItemSubmissionSchema>;
@@ -321,12 +332,20 @@ export const mediaEditRequestObject = z
       .strict()
       .refine((value) => !value.displayConsent || normaliseInstagramHandle(value.handle) !== null)
       .optional(),
+    // 0.41.0: stored on the item in place; the backend trims and upper-cases the code.
+    airport: z.string().regex(/^\s*[A-Za-z]{3,4}\s*$/).nullable().optional(),
+    publicLink: z
+      .object({ name: z.string().min(1).max(100), url: z.string().max(2048).regex(/^https?:\/\/\S+$/) })
+      .strict()
+      .nullable()
+      .optional(),
     note: z.string().min(1).max(500).optional(),
   })
   .strict();
-/** openapi `MediaEditRequest`: at least one of `licence`, `description`, `title`, `fullName` and `instagram`. */
+const editKeys = ["licence", "description", "title", "fullName", "instagram", "airport", "publicLink"] as const;
+/** openapi `MediaEditRequest`: at least one of `licence`, `description`, `title`, `fullName`, `instagram`, `airport`, `publicLink`. */
 export const mediaEditRequestSchema = mediaEditRequestObject.refine(
-  (body) => (["licence", "description", "title", "fullName", "instagram"] as const).some((key) => body[key] !== undefined),
-  { message: "licence, description, title, fullName or instagram is required" },
+  (body) => editKeys.some((key) => body[key] !== undefined),
+  { message: `one of ${editKeys.join(", ")} is required` },
 );
 export type MediaEditRequest = z.infer<typeof mediaEditRequestSchema>;
