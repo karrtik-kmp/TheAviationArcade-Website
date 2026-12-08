@@ -141,6 +141,13 @@
   height: 64px;
   filter: drop-shadow(0 4px 12px rgb(0 0 0 / 0.35));
 }
+/* Client banners keep their 16:9 shape whole, and photos match them so rows line up;
+   !important beats the fixed card heights in globals.css. */
+.game-visual.has-banner,
+.game-visual.has-photo {
+  height: auto !important;
+  aspect-ratio: 16 / 9;
+}
 .detail-layout .game-visual img.game-roundel {
   width: 168px;
   height: 168px;

@@ -14,27 +14,39 @@ function toneFor(game: Game) {
       : "navy";
 }
 export function GameVisual({ game }: { game: Game }) {
+  // The client's 16:9 banners (WB-GAM-06) carry the game title and logo to the edges: shown whole, no roundel.
+  const banner = game.image?.startsWith("/media/games/banner-");
   return (
-    <div className={`game-visual ${toneFor(game)}${game.image ? " has-photo" : ""}`}>
+    <div
+      className={`game-visual ${toneFor(game)}${banner ? " has-banner" : game.image ? " has-photo" : ""}`}
+    >
       {game.image ? (
         <img
           src={sitePath(game.image)}
+          srcSet={
+            banner
+              ? `${sitePath(game.image.replace(".webp", "-640.webp"))} 640w, ${sitePath(game.image)} 960w`
+              : undefined
+          }
+          sizes={banner ? "(max-width: 700px) 100vw, 640px" : undefined}
           alt={game.imageAlt}
           width="960"
-          height="640"
+          height={banner ? "540" : "640"}
           loading="lazy"
         />
       ) : (
         <span className="game-radar" aria-hidden="true" />
       )}
-      <img
-        className="game-roundel"
-        src={roundelFor(game)}
-        alt=""
-        width="128"
-        height="128"
-        loading="lazy"
-      />
+      {!banner && (
+        <img
+          className="game-roundel"
+          src={roundelFor(game)}
+          alt=""
+          width="128"
+          height="128"
+          loading="lazy"
+        />
+      )}
     </div>
   );
 }

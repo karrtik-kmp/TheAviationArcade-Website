@@ -64,9 +64,8 @@ export const games: Game[] = [
     description:
       "Think you know a Boeing from an Airbus? Look closely at the wings, engines, and shape to identify everything from familiar passenger jets to more challenging aircraft.",
     category: "Recognition",
-    image: "/media/aircraft.webp",
-    imageAlt:
-      "KLM twin-engine airliner approaching with its landing gear lowered.",
+    image: "/media/games/banner-identifier.webp",
+    imageAlt: "Aircraft Identifier game banner",
     status: "In development",
     submissionCategory: "aircraft",
   },
@@ -81,8 +80,8 @@ export const games: Game[] = [
     description:
       "Fighter jets, military transports, and legendary aircraft. Take on a new identification challenge and see if you've got the eye of an aviation expert.",
     category: "Recognition",
-    image: "",
-    imageAlt: "",
+    image: "/media/games/banner-aircraft-identifier-military.webp",
+    imageAlt: "Military Aircraft Identifier game banner",
     status: "In development",
     submissionCategory: "aircraft",
     detail: {
@@ -128,8 +127,8 @@ export const games: Game[] = [
     description:
       "From famous international hubs to hidden aviation gems, see how many airports you can recognize.",
     category: "Recognition",
-    image: "",
-    imageAlt: "",
+    image: "/media/games/banner-airport-spotter.webp",
+    imageAlt: "Airport Spotter game banner",
     status: "In development",
     submissionCategory: "airport",
     detail: {
@@ -150,8 +149,8 @@ export const games: Game[] = [
     description:
       "LAX. JFK. LHR. Think you know your airport codes? Match airport names with their three-letter codes before the clock runs out.",
     category: "Matching",
-    image: "",
-    imageAlt: "",
+    image: "/media/games/banner-atc-match.webp",
+    imageAlt: "ATC Match game banner",
     status: "In development",
     submissionCategory: "atc",
     detail: {
@@ -173,8 +172,8 @@ export const games: Game[] = [
     description:
       "Speedbird. Cactus. Shamrock. Every airline has a voice on the radio. Match aviation call signs to the airlines behind them and see how well you know the airwaves.",
     category: "Matching",
-    image: "",
-    imageAlt: "",
+    image: "/media/games/banner-call-sign-match.webp",
+    imageAlt: "Call Sign Match game banner",
     status: "In development",
     submissionCategory: "atc",
     detail: {
@@ -196,8 +195,8 @@ export const games: Game[] = [
     description:
       "Your favorite word search just got its wings! Hunt for hidden three-letter airport codes in a grid of letters. As you climb the ranks, the clues get trickier and your airport knowledge really gets put to the test.",
     category: "Word games",
-    image: "",
-    imageAlt: "",
+    image: "/media/games/banner-code-search.webp",
+    imageAlt: "Code Search game banner",
     status: "In development",
     submissionCategory: "atc",
     detail: {
@@ -219,8 +218,8 @@ export const games: Game[] = [
     description:
       "Every airport has a unique layout. Study the runways, look for distinctive patterns, and identify the airport without seeing its name.",
     category: "Recognition",
-    image: "",
-    imageAlt: "",
+    image: "/media/games/banner-runway-identifier.webp",
+    imageAlt: "Runway Identifier game banner",
     status: "In development",
     submissionCategory: "runway",
     detail: {
