@@ -1067,7 +1067,7 @@ The client's marketplace and FAQ ask (2026-11-26) is in scope now. CQ-2 and CQ-5
 
 | ID | Task | State |
 |---|---|---|
-| WB-COM-01 | Community forum (approved 2026-10-26) | Planned, not built ([APPROVED_WEBSITE_DIRECTION.md](APPROVED_WEBSITE_DIRECTION.md)); missing from the proposal (OI-04); needs backend storage (SH-13) and Admin moderation (AD-COM-01) |
+| WB-COM-01 | Community forum (approved 2026-10-26) | **T44, planned 2026-12-09** (user ruling "Yes, build it"): [COMMUNITY_FORUM_PLAN.md](COMMUNITY_FORUM_PLAN.md), with pages, comment-box states, actions, appeal, AA and questions B-1…B-8 (Backend) and F-7…F-9 (user). Built after Backend T43 lands its contract. Earlier: planned, not built ([APPROVED_WEBSITE_DIRECTION.md](APPROVED_WEBSITE_DIRECTION.md)); missing from the proposal (OI-04); needs backend storage (SH-13) and Admin moderation (AD-COM-01) |
 
 ### 8. Non-functional (NFR-01…05)
 
