@@ -61,6 +61,7 @@ export function sitemapPaths(): string[] {
     "/plane-of-the-day/archive",
     "/faq",
     "/aviation-community",
+    "/community",
     "/contact",
     "/marketplace",
     "/contribute",

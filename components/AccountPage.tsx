@@ -21,6 +21,7 @@ import {
   useAccountSession,
 } from "@/components/AccountSession";
 import { SiteLink } from "@/components/SiteLink";
+import { ForumStanding } from "@/components/ForumStanding";
 import { useAdminWorkspaceUrl } from "@/components/AdminWorkspaceLink";
 import { getFirebaseClient, syncFirebaseSession } from "@/lib/firebase-client";
 import { sendEmailVerification } from "firebase/auth";
@@ -258,6 +259,7 @@ export function AccountPage({
             </SiteLink>
           </section>
           <PassSection key={account?.sessionKey ?? ""} sessionKey={account?.sessionKey ?? null} />
+          <ForumStanding key={`forum-${account?.sessionKey ?? ""}`} sessionKey={account?.sessionKey ?? null} />
           <div className="account-destinations">
             <section className="account-destination">
               <span className="eyebrow">Players</span>

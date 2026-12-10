@@ -137,6 +137,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
               <Link href="/about">About</Link>
               <Link href="/marketplace">Marketplace</Link>
               <Link href="/aviation-community">Aviation Community</Link>
+              <Link href="/community">Community</Link>
               <Link href="/faq">FAQ</Link>
               <Link href="/contact">Contact</Link>
               {/* Only the server's staff check shows the way in; the Admin guards itself regardless. */}

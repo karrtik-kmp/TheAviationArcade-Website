@@ -23,11 +23,14 @@ export class BackendError extends Error {
   code: string;
   /** Seconds, from `Retry-After`. */
   retryAfter?: number;
-  constructor(status: number, code: string, retryAfter?: number) {
+  /** The forum's sibling `extra` object (0.53.0 `ForumErrorExtra`), unparsed; the caller checks it. */
+  extra?: unknown;
+  constructor(status: number, code: string, retryAfter?: number, extra?: unknown) {
     super(`Game backend answered ${status}${code ? ` ${code}` : ""}.`);
     this.status = status;
     this.code = code;
     this.retryAfter = retryAfter;
+    this.extra = extra;
   }
 }
 
@@ -113,7 +116,8 @@ export function backendClient(
           : "";
       const header = response.headers.get("Retry-After");
       const retry = header === null || header.trim() === "" ? NaN : Number(header);
-      throw new BackendError(response.status, code, Number.isFinite(retry) && retry >= 0 ? retry : undefined);
+      const extra = parsed && typeof parsed === "object" && "extra" in parsed ? parsed.extra : undefined;
+      throw new BackendError(response.status, code, Number.isFinite(retry) && retry >= 0 ? retry : undefined, extra);
     }
     return { status: response.status, body: parsed };
   }

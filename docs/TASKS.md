@@ -997,7 +997,7 @@ questions that remain are in [feedback/client-questions-srs.md](feedback/client-
 | WB-AUT-02 | Login | Done |
 | WB-AUT-03 | Forgot password | Done (Firebase reset in `AuthForm`); real email delivery is a human check |
 | WB-AUT-04 | Shared authentication with the app | Partial: same Firebase project and principal; app-return handoff and Callsign linking open (job "Shared app/web principal") |
-| WB-AUT-05 | Verified email before comments or submissions | Done for photos (the photographer role needs a verified email); comments don't exist yet (WB-COM-01) |
+| WB-AUT-05 | Verified email before comments or submissions | Done for photos (the photographer role needs a verified email). Comments (WB-COM-01, 2026-12-10): the backend refuses an unverified member (`email_not_verified`); the comment box and /account say so and link to the account page, whose "Check again" force-refreshes the ID token |
 
 ### 5.5 First Class Pass hub (WB-FCP)
 
@@ -1067,7 +1067,7 @@ The client's marketplace and FAQ ask (2026-11-26) is in scope now. CQ-2 and CQ-5
 
 | ID | Task | State |
 |---|---|---|
-| WB-COM-01 | Community forum (approved 2026-10-26) | **T44, planned 2026-12-09** (user ruling "Yes, build it"): [COMMUNITY_FORUM_PLAN.md](COMMUNITY_FORUM_PLAN.md), with pages, comment-box states, actions, appeal, AA and questions B-1…B-8 (Backend) and F-7…F-9 (user). Built after Backend T43 lands its contract. Earlier: planned, not built ([APPROVED_WEBSITE_DIRECTION.md](APPROVED_WEBSITE_DIRECTION.md)); missing from the proposal (OI-04); needs backend storage (SH-13) and Admin moderation (AD-COM-01) |
+| WB-COM-01 | Community forum (approved 2026-10-26) | **T44 built 2026-12-10 against contract 0.53.0 (Backend 99b54b7), verified on a local fake only; not live until the backend ships the forum.** /community, /community/{category}, /community/{category}/{topic} (keyset paging, `?around=` permalinks, plain-text bodies, removed placeholders), comment box states from the viewer read, post/delete/like/report (reason labels PROVISIONAL, U-4) as server actions behind the account fence, and the /account "Your community standing" section with appeals (U-2: outcomes on the standing read only, no email). Footer link and sitemap only, no nav item. Checked locally: 340 unit tests, typecheck, build; guest pages axe-clean light/dark at 1280 and 320 with no 320 px overflow; signed-in walk on the auth emulator through every `blockedBy` state, a pending post, delete, a 429 keeping the typed text, like, report, and both appeal kinds. Open: `callsign_required` tells the member to choose a Callsign in the app, because the website never calls `PUT /v1/me` or claims Callsigns (user decision pending). Planned 2026-12-09 (user ruling "Yes, build it"): [COMMUNITY_FORUM_PLAN.md](COMMUNITY_FORUM_PLAN.md), with pages, comment-box states, actions, appeal, AA and questions B-1…B-8 (Backend) and F-7…F-9 (user). Built after Backend T43 lands its contract. Earlier: planned, not built ([APPROVED_WEBSITE_DIRECTION.md](APPROVED_WEBSITE_DIRECTION.md)); missing from the proposal (OI-04); needs backend storage (SH-13) and Admin moderation (AD-COM-01) |
 
 ### 8. Non-functional (NFR-01…05)
 
