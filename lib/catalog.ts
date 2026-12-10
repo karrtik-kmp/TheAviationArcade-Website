@@ -103,9 +103,9 @@ export const games: Game[] = [
     description:
       "How well do you know the world's airlines? From iconic logos to colorful liveries, identify the airline using only its tail. Some are easy. Others might leave you scratching your head!",
     category: "Recognition",
-    image: "/media/tail.webp",
-    imageAlt:
-      "KLM aircraft with its blue crown tail livery visible; contextual photography, not a cropped game question.",
+    // shortcut: the client's banner still reads "Tail Spotter" with US-airline-styled tails; swap when the corrected one arrives (Q14).
+    image: "/media/games/banner-tail-identifier.webp",
+    imageAlt: "Tail Identifier game banner, titled Tail Spotter",
     status: "In development",
     submissionCategory: "tail",
     detail: {
