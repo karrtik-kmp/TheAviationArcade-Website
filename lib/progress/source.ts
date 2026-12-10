@@ -1,7 +1,7 @@
 /**
  * ProgressSource: a member's game progress as the backend reports it (`GET /v1/me/progress`,
- * Backend/docs/openapi.yaml 0.4.0). The website shows it and never stores or changes it; players
- * are created only by the app, so the website never calls `PUT /v1/me`. Relative imports only.
+ * Backend/docs/openapi.yaml 0.4.0). The website shows it and never stores or changes it. The only
+ * website call to `PUT /v1/me` is the Callsign claim for the forum (lib/forum.ts, ruling 2026-12-10). Relative imports only.
  */
 import { z } from "zod";
 import { ranks, type RankId } from "../catalog.ts";

@@ -1,9 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
-import { AppealForm } from "@/components/ForumForms";
+import { AppealForm, CallsignForm } from "@/components/ForumForms";
 import { SiteLink } from "@/components/SiteLink";
 import { accountHeaders } from "@/lib/account";
-import { CALLSIGN_REQUIRED } from "@/lib/forum-text";
 import { sitePath } from "@/lib/paths";
 import type { ForumAppeal, ForumStanding as Standing } from "@/lib/forum";
 
@@ -22,6 +21,7 @@ function AppealStatus({ appeal }: { appeal: ForumAppeal }) {
 /** The member's own forum standing (B-8): what blocks them, a sanction or removals with the reasons as written, and appeals. */
 export function ForumStanding({ sessionKey }: { sessionKey: string | null }) {
   const [standing, setStanding] = useState<Standing | "unavailable" | null>(null);
+  const [reads, setReads] = useState(0);
   useEffect(() => {
     const aborter = new AbortController();
     fetch(sitePath("/api/account/forum"), { cache: "no-store", headers: accountHeaders(sessionKey), signal: aborter.signal })
@@ -33,7 +33,7 @@ export function ForumStanding({ sessionKey }: { sessionKey: string | null }) {
         if (!aborter.signal.aborted) setStanding("unavailable");
       });
     return () => aborter.abort();
-  }, [sessionKey]);
+  }, [sessionKey, reads]);
 
   const session = sessionKey ?? "";
   return (
@@ -56,7 +56,7 @@ export function ForumStanding({ sessionKey }: { sessionKey: string | null }) {
                 : standing.blockedBy === "email_not_verified"
                   ? "Verify your email address to join the discussion."
                   : standing.blockedBy === "callsign_required"
-                    ? CALLSIGN_REQUIRED
+                    ? "You don't have a Callsign yet."
                     : standing.blockedBy === "demo"
                       ? "The demo account can read the community but can't post."
                       : standing.blockedBy === "banned"
@@ -65,7 +65,13 @@ export function ForumStanding({ sessionKey }: { sessionKey: string | null }) {
                           ? "Your account is suspended from the community."
                           : "You can read the community."}
           </p>
-          {standing.callsign && <p>Your public name is your Callsign, {standing.callsign}.</p>}
+          {standing.callsign ? (
+            <p>
+              Your Callsign is <strong>{standing.callsign}</strong>. Other members see it next to your comments.
+            </p>
+          ) : (
+            standing.blockedBy === "callsign_required" && <CallsignForm session={session} id="account-callsign" onClaimed={() => setReads((n) => n + 1)} />
+          )}
           {standing.pendingComment && <p>One of your comments is waiting for approval.</p>}
           {standing.sanction && (
             <div className="forum-panel">

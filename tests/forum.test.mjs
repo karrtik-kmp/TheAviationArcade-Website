@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  CALLSIGN_PATTERN,
   commentPageSchema,
   createForumReader,
   failure,
@@ -94,7 +95,7 @@ test("comment pages pass the cursor or around through as given", async () => {
 
 test("errors read the sibling extra: rate limit minutes, text max, sanction", () => {
   const rate = failure(new BackendError(429, "rate_limited", 120, { bucket: "hour", retryAfterSeconds: 125 }));
-  assert.equal(rate.message, "You're posting quickly. Try again in 3 minutes.");
+  assert.equal(rate.message, "Too many tries in a short time. Try again in 3 minutes.");
   assert.match(failure(new BackendError(422, "forum_text_invalid", undefined, { rule: "too_long", max: 2000 })).message, /2,000 characters/);
   const ban = failure(new BackendError(403, "forum_banned", undefined, { sanction: { id: 4, kind: "ban", reason: "Spam links", startsAt: T, endsAt: null } }));
   assert.equal(ban.sanction.reason, "Spam links");
@@ -122,4 +123,27 @@ test("lengths count code points after NFC; paragraphs split on blank lines", () 
   assert.equal(textLength("✈️"), 2);
   assert.equal(textLength("😀"), 1);
   assert.deepEqual(paragraphs("a\nb\n\n\nc"), [["a", "b"], ["c"]]);
+});
+
+test("a Callsign claim runs the sign-in handshake first, then the claim; errors read as words", async () => {
+  const calls = [];
+  const client = {
+    send: async (method, path, body) => {
+      calls.push([method, path, body]);
+      return path === "/v1/me" ? { progress: {}, profile: { callsign: null, guest: false } } : { callsign: "SKYHAWK", claimedAt: T, changed: true };
+    },
+  };
+  const result = await forumMember.claimCallsign(client, "skyhawk");
+  assert.deepEqual(calls, [["PUT", "/v1/me", undefined], ["POST", "/v1/callsigns/claim", { callsign: "skyhawk" }]]);
+  assert.equal(result.ok && result.data.callsign, "SKYHAWK");
+  const refused = await forumMember.claimCallsign({ send: async (m, path) => { if (path !== "/v1/me") throw new BackendError(409, "callsign_taken"); return {}; } }, "ACE1");
+  assert.equal(refused.ok, false);
+  assert.match(refused.error.message, /taken/);
+  assert.match(failure(new BackendError(422, "callsign_invalid")).message, /3 to 16 letters or digits/);
+  assert.match(failure(new BackendError(426, "client_update_required")).message, /unavailable/);
+});
+
+test("the Callsign pre-check mirrors the backend's format", () => {
+  for (const ok of ["ACE", "skyhawk22", "A1B2C3D4E5F6G7H8"]) assert.ok(CALLSIGN_PATTERN.test(ok), ok);
+  for (const bad of ["AB", "A1B2C3D4E5F6G7H8I", "sky hawk", "ÄCE1", "ace-1"]) assert.equal(CALLSIGN_PATTERN.test(bad), false, bad);
 });

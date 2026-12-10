@@ -8,7 +8,7 @@
 import { z } from "zod";
 import { BackendError, type BackendClient } from "./request/backend.ts";
 import { publicReadHeaders } from "./visitor-ip.ts";
-import { CALLSIGN_REQUIRED, REPORT_REASONS, type ReportReason } from "./forum-text.ts";
+import { CALLSIGN_FORMAT, CALLSIGN_REQUIRED, REPORT_REASONS, type ReportReason } from "./forum-text.ts";
 
 export * from "./forum-text.ts";
 
@@ -102,6 +102,9 @@ export const viewerSchema = z
   })
   .strict();
 const created = z.object({ comment }).strict();
+const callsignClaim = z
+  .object({ callsign: z.string().regex(/^[A-Z0-9]{3,16}$/), claimedAt: time, changed: z.boolean() })
+  .strict();
 const likeState = z.object({ liked: z.boolean(), likeCount: z.number().int().min(0) }).strict();
 const reportReceipt = z
   .object({ id, commentId: id, reason: z.enum(REPORT_REASONS), note: z.string().nullable(), createdAt: time })
@@ -283,6 +286,12 @@ export const forumMember = {
     ),
   appeal: (client: BackendClient, target: { sanctionId: number } | { commentId: number }, body: string) =>
     call(() => client.send("POST", "/v1/me/forum/appeals", { ...target, body }), appeal),
+  /** Sign-in handshake first (idempotent; creates the backend's own player row once), then the claim. No website copy is kept. */
+  claimCallsign: (client: BackendClient, value: string) =>
+    call(async () => {
+      await client.send("PUT", "/v1/me", undefined);
+      return client.send("POST", "/v1/callsigns/claim", { callsign: value });
+    }, callsignClaim),
 };
 
 const minutes = (seconds: number) => Math.max(1, Math.ceil(seconds / 60));
@@ -306,6 +315,15 @@ export function failure(error: unknown): ForumFailure {
       return fail("Verify your email address to join the discussion.");
     case "callsign_required":
       return fail(CALLSIGN_REQUIRED);
+    case "callsign_taken":
+      return fail("That Callsign is taken. Try another one.");
+    case "callsign_invalid":
+      return fail(CALLSIGN_FORMAT);
+    case "callsign_change_too_soon":
+      return fail("You changed your Callsign recently. You can change it again later.");
+    case "client_update_required":
+    case "player_not_found":
+      return fail("Choosing a Callsign is unavailable right now. Please try again soon.");
     case "forum_suspended":
       return fail("Your account is suspended from the community.");
     case "forum_banned":
@@ -316,7 +334,7 @@ export function failure(error: unknown): ForumFailure {
       return fail("Your earlier comment is still waiting for approval. You can post again once it's reviewed.");
     case "rate_limited": {
       const wait = minutes(x.retryAfterSeconds ?? error.retryAfter ?? 60);
-      return fail(`You're posting quickly. Try again in ${wait} minute${wait === 1 ? "" : "s"}.`);
+      return fail(`Too many tries in a short time. Try again in ${wait} minute${wait === 1 ? "" : "s"}.`);
     }
     case "forum_text_invalid":
       return fail(

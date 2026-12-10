@@ -2,11 +2,10 @@ import { notFound } from "next/navigation";
 import { PublicShell } from "@/components/PublicShell";
 import { SiteLink as Link } from "@/components/SiteLink";
 import { ForumText, ForumUnavailable, When } from "@/components/ForumParts";
-import { CommentForm, CopyLink, DeleteForm, LikeButton, ReportForm } from "@/components/ForumForms";
+import { CallsignForm, CommentForm, CopyLink, DeleteForm, LikeButton, ReportForm } from "@/components/ForumForms";
 import { currentPrincipal } from "@/lib/access";
 import { accountSignInPath } from "@/lib/account";
 import {
-  CALLSIGN_REQUIRED,
   forumMember,
   isCursor,
   isForumId,
@@ -200,7 +199,7 @@ function CommentBox(props: {
         </p>
       );
     case "callsign_required":
-      return <p>{CALLSIGN_REQUIRED}</p>;
+      return <CallsignForm session={props.session} />;
     case "suspended":
     case "banned":
       return (

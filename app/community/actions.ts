@@ -3,6 +3,8 @@ import { refresh } from "next/cache";
 import { currentPrincipal } from "@/lib/access";
 import {
   APPEAL_MAX,
+  CALLSIGN_FORMAT,
+  CALLSIGN_PATTERN,
   COMMENT_MAX,
   NOTE_MAX,
   REPORT_REASONS,
@@ -112,4 +114,22 @@ export async function submitAppeal(previous: ForumFormState, formData: FormData)
   const result = await forumMember.appeal(who.client, sanctionId ? { sanctionId } : { commentId: commentId! }, body);
   if (!result.ok) return answer(previous, { status: "error", value: body, message: result.error.message });
   return answer(previous, { status: "done", message: "Your appeal was sent. An admin will review it privately. Check back here for the decision." });
+}
+
+/** Claims a Callsign for a member who has none (ruling 2026-12-10). The backend validates and stores it; this only pre-checks the format. */
+export async function claimCallsign(previous: ForumFormState, formData: FormData): Promise<ForumFormState> {
+  const value = text(formData.get("callsign"));
+  if (!CALLSIGN_PATTERN.test(value)) return answer(previous, { status: "error", value, field: CALLSIGN_FORMAT });
+  const who = await member(formData);
+  if ("error" in who) return answer(previous, { status: "error", value, message: who.error });
+  const result = await forumMember.claimCallsign(who.client, value);
+  if (!result.ok) {
+    const code = result.error.code;
+    // Taken or invalid belong to the field; anything else is a page-level alert.
+    return code === "callsign_taken" || code === "callsign_invalid"
+      ? answer(previous, { status: "error", value, field: result.error.message })
+      : answer(previous, { status: "error", value, message: result.error.message });
+  }
+  refresh();
+  return answer(previous, { status: "done", message: `Your Callsign is ${result.data.callsign}.` });
 }

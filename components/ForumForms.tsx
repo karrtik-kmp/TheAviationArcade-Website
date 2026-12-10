@@ -1,6 +1,7 @@
 "use client";
 import { useActionState, useEffect, useRef, useState } from "react";
 import {
+  claimCallsign,
   deleteComment,
   postComment,
   reportComment,
@@ -8,7 +9,7 @@ import {
   submitAppeal,
   type ForumFormState,
 } from "@/app/community/actions";
-import { APPEAL_MAX, COMMENT_MAX, NOTE_MAX, REPORT_REASONS, REPORT_REASON_LABELS, textLength } from "@/lib/forum-text";
+import { APPEAL_MAX, CALLSIGN_APP, CALLSIGN_REQUIRED, COMMENT_MAX, NOTE_MAX, REPORT_REASONS, REPORT_REASON_LABELS, textLength } from "@/lib/forum-text";
 
 const idle: ForumFormState = { status: "idle" };
 
@@ -202,5 +203,54 @@ export function AppealForm({ target, session }: { target: { sanctionId: number }
         </button>
       </form>
     </details>
+  );
+}
+
+/** Inline Callsign claim for a member who has none. The backend checks the format and uniqueness and stores it. */
+export function CallsignForm({ session, id = "forum-callsign", onClaimed }: { session: string; id?: string; onClaimed?: () => void }) {
+  const [state, action, pending] = useActionState(claimCallsign, idle);
+  useEffect(() => {
+    if (state.status === "done") onClaimed?.();
+    // Once per answer: onClaimed is a new function each render, and a failed re-read must not loop.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state]);
+  if (state.status === "done") return <Answer state={state} />;
+  const error = state.status === "error" ? state.field : undefined;
+  return (
+    <form key={state.at ?? 0} action={action} noValidate className="forum-comment-form">
+      <p>{CALLSIGN_REQUIRED}</p>
+      <Answer state={state} />
+      <input type="hidden" name="session" value={session} />
+      <div className="field">
+        <label htmlFor={id}>Callsign</label>
+        <input
+          id={id}
+          name="callsign"
+          type="text"
+          required
+          maxLength={16}
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          defaultValue={state.value ?? ""}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={`${id}-hint${error ? ` ${id}-error` : ""}`}
+        />
+        <span id={`${id}-hint`} className="field-hint">
+          3 to 16 letters or digits. Saved in capitals.
+        </span>
+        {error && (
+          <span className="field-error" id={`${id}-error`}>
+            {error}
+          </span>
+        )}
+      </div>
+      <div className="actions">
+        <button className="btn" type="submit" disabled={pending}>
+          {pending ? "Saving..." : "Choose Callsign"}
+        </button>
+      </div>
+      <p className="field-hint">{CALLSIGN_APP}</p>
+    </form>
   );
 }

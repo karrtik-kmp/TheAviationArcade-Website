@@ -17,6 +17,9 @@ export const REPORT_REASON_LABELS: Record<ReportReason, string> = {
   other: "Something else",
 };
 
-/** B-5: no Callsign, no posting. The website does not create players or claim Callsigns (open question to the user). */
-export const CALLSIGN_REQUIRED =
-  "You need a Callsign to join the discussion. Choose your Callsign in the Airplane Games app, then come back here.";
+/** B-5: no Callsign, no posting. The member claims one inline (ruling 2026-12-10, "Yes, let it") or in the app. */
+export const CALLSIGN_REQUIRED = "Choose a Callsign to join the discussion. Other members see it next to your comments.";
+export const CALLSIGN_APP = "You can also choose your Callsign in the Airplane Games app.";
+/** The backend's format after trimming (contract 0.34.0): 3 to 16 ASCII letters or digits, stored upper case. */
+export const CALLSIGN_PATTERN = /^[A-Za-z0-9]{3,16}$/;
+export const CALLSIGN_FORMAT = "Use 3 to 16 letters or digits, with no spaces or symbols.";
