@@ -23,6 +23,7 @@ test("the entitlements contract is strict", () => {
   assert.equal(entitlementsSchema.safeParse({ ...body, extra: 1 }).success, false);
   assert.equal(entitlementsSchema.safeParse({ ...body, firstClassUntil: "next week" }).success, false);
   assert.equal(entitlementsSchema.safeParse({ ...body, commerceToken: "nope" }).success, false);
+  assert.ok(entitlementsSchema.safeParse({ ...body, commerceToken: null }).success); // 0.52.0: anonymous guest
 });
 
 test("the Pass state never carries the commerce token or product id", async () => {

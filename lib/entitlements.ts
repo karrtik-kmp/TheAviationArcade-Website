@@ -1,5 +1,5 @@
 /**
- * The member's First Class Pass status (`GET /v1/me/entitlements`, openapi 0.40.0). The backend's
+ * The member's First Class Pass status (`GET /v1/me/entitlements`, openapi 0.40.0; `commerceToken` nullable since 0.52.0). The backend's
  * `commerceToken` is a store-binding token: it is parsed to keep the contract strict, then dropped.
  * Only `firstClassPass` and `firstClassUntil` ever reach the browser. Relative imports only.
  */
@@ -9,7 +9,7 @@ import { BackendError, BackendNotConnected, type BackendClient } from "./request
 /** openapi `Entitlements`, exactly: `additionalProperties: false`, every property required. */
 export const entitlementsSchema = z
   .object({
-    commerceToken: z.string().uuid(),
+    commerceToken: z.string().uuid().nullable(), // null for a Firebase Anonymous guest (0.52.0)
     firstClassPass: z.boolean(),
     firstClassUntil: z.string().datetime({ offset: true }).nullable(),
     productId: z.string().regex(/^[a-z0-9][a-z0-9._]{0,99}$/).nullable(),

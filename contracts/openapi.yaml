@@ -1,10 +1,76 @@
 openapi: 3.1.0
 info:
   title: Airplane Games backend API
-  version: 0.46.0
+  version: 0.52.0
   description: |
     Contract for the Unity client. The code is the source of truth; `test/openapi.e2e.test.ts` fails when
     this file and the code drift (routes, error codes, enums, sample responses).
+
+    **Changelog 0.52.0 (rewarded-ad hint: LevelPlay server-to-server callback; docs/plans/rewarded-ad-hint.md; migration 0046; T32).**
+    Built but OFF until `LEVELPLAY_REWARDS=on` on the server (the owner's sign-off). A completed rewarded video pays +1 hint, at most 2 per local
+    day and at most 4 in any rolling 24 hours (Pass holders included), through LevelPlay's server-to-server callback (no app request pays it):
+    new public route `GET /v1/ads/levelplay/reward` (not for the app; `security: []`; text/plain `<eventId>:OK` on success) and new hint ledger
+    kind `ad_reward` (ref = LevelPlay `eventId`). New route `GET /v1/me/ad-rewards?localDate=&utcOffsetMinutes=` returns how many are left
+    today (`{ localDate, limit, used, remaining }`); it is for signed-in accounts only, so a guest gets 403 `account_required`, and 422
+    `local_date_mismatch` uses the same 15 minute window as the Trip open. New error code `invalid_signature` (401, callback only).
+    **Contract change (read this): `GET /v1/me/entitlements` `commerceToken` is now nullable.** A Firebase Anonymous guest gets `commerceToken: null`
+    and no token is created for it; a signed-in account gets the same token as before. Hide the rewarded-video offer when it is null. For the offer,
+    set LevelPlay's user id to the `commerceToken` as 32 hex digits WITHOUT hyphens (never the Firebase uid), before each show and again after an
+    account switch; set `LevelPlay_Rewarded_Server_Params = ["utcOffsetMinutes=<int>"]` (LevelPlay SDK 8.11.0 or later); never credit locally:
+    refresh `GET /v1/me/progress` after the video ("on its way" until `progress.hints` rises); set the dashboard reward amount to 1 (the server
+    ignores the amount). `GET /v1/admin/economy` gains `adRewards` (`hintsPerEvent`, `hintsPerDay`, `maxPer24Hours`) and `adRewardEvents24h`
+    (event counts by outcome over the last 24 hours).
+
+    **Changelog 0.51.0 (First Class Pass hints: a daily hint and a faster Trip hint; docs/plans/member-hints.md; migration 0045; T31).**
+    Additive. (Vocabulary: a backend Round is one Unity Flight, and a Flight Segment is a Unity Trip, ADR-0007; this text says Flight and Trip.)
+    A First Class Pass member gets (a) +1 hint for each new local day, banked, no expiry, and (b) the Trip hint every 2nd completed Trip
+    instead of every 4th (judged with the Pass at the 10th Flight's bank time, on the cumulative Trip count, with no catch-up when the Pass starts
+    mid-count). New route `POST /v1/me/daily-hint` (body `{ localDate, utcOffsetMinutes }`, strict; 200 `{ hintGrants, progress }`; 422
+    `local_date_mismatch` with the same 15 minute window as the Trip open): the app calls it on Home load, and `POST /v1/trips` (open) pays the same
+    grant, so a client that skips the call still gets it. Both share one rule: pay when the Pass is active at the server's clock and `localDate` is
+    later than the last date ever paid (`member_day_grant`, ref = the local date); a day the app is never opened pays nothing (no back-fill), and
+    nothing due is an empty `hintGrants`, never an error. Guests may call it and get `[]`. New hint ledger kind and `HintGrant.kind` value
+    `member_day_grant`. `FlightSegmentEnvelope` gains optional `hintGrants` (`POST /v1/trips` only; a replay repeats what that open paid). The Trip
+    hint of an implicitly completed previous Trip shows only in `progress.hints`. `GET /v1/admin/economy` gains `tripsPerEarnedHintWithPass` and
+    `memberHintsPerDay`.
+
+    **Changelog 0.50.0 (store lifecycle: store notifications, refunds, acknowledge queue; docs/plans/store-lifecycle.md; migration `00NN_store_lifecycle`; T33-T35).**
+    Additive; the version and migration number are renumbered on rebase, and `info.version` stays until then. Built: `POST /v1/store/notifications/apple`
+    (App Store Server Notifications v2) and `POST /v1/store/notifications/google` (Play real-time developer notifications through Pub/Sub push),
+    formerly `x-planned`. Both are server to server: no Firebase token, no client version gate, `security: []`, their own per-IP rate bucket (429), and
+    `STORE_NOTIFICATIONS=off` answers 503 on both (the acknowledge sweeper keeps running). Apple answers 400 for a JWS that does not verify and 413 above 128 KB;
+    Google answers 401 for a bad OIDC token and acknowledges an unreadable message with 200. Every notification is de-duplicated (Apple `notificationUUID`,
+    Google `messageId`) in the same transaction as its effect, so a replay answers 200 with no change. A notification never creates a purchase, and Google's
+    message is re-read from Play before the server acts. Refunds: a refunded Pass revokes its chain (`first_class_until` recomputed); a refunded Miles or hint pack
+    takes back only what the player still holds, never below 0 (ledger kind `store_refund`; audit action `store_refund`, already in the `action` enum). A reversed
+    consumable refund is not re-credited. No new app-facing field or error code. Not in this release: consumption data replies, chargeback review, and
+    automatic chain creation from a notification.
+
+    **Changelog 0.49.0 (server-derived facts from the tapped options of a dealt Military Flight; docs/plans/dealt-picks.md; no migration).**
+    `POST /v1/rounds/{roundId}/result` takes an optional `picks`: the option ids (`A`-`D`) the player tapped, in order, effective taps only.
+    On a dealt Military Round the server derives `finished`, `errorCount` and `attempts` from them and those win over the three the client
+    sent (a disagreement is logged, never a 400). An impossible sequence is 400 `invalid_request`. `picks` on a Round that is not a dealt
+    Military Round is 400. A body without `picks` still works (the client's facts bank) until the server runs with `DEALT_PICKS_REQUIRED`,
+    which makes a dealt Round without `picks` a 400. No new route, no new error code. (A backend Round is one Unity Flight.)
+
+    **Changelog 0.48.0 (perfect-Trip bonus and the ruled bonus order; docs/plans/perfect-trip-bonus.md; migration 0043; T30).** A Trip of ten
+    Flights, all finished with 0 errors and no hint, pays +1,000 Status Points and +1,000 Miles once (1,500 each for a First Class Pass
+    holder, judged at the 10th Round's bank time, so the timing of `/complete` cannot move it; no Pleasure Cruise cap, any Module). It is
+    paid by whichever call completes the Trip and reported as the required nullable `perfectTripBonus` on `FlightSegmentCompletion` (null
+    when none, and on every Trip completed before this version). The Miles are a `trip_bonus` ledger row (ref = tripId) and do not count
+    toward `milesEarned`; the Status Points have no ledger and are stored on the Trip. `trip.miles` and `trip.statusPoints` stay the Rounds' sum
+    and exclude the bonus. A perfect Trip now bumps `players.version` (it credits Status Points and Miles), and the bonus can cross a rank
+    threshold: `progress` in the completion shows the new rank, and the next Trip opened by a complete-then-open uses it. Also changed: the per-Round
+    order is now base (completion plus speed), Pleasure Cruise cap, First Class x1.5, then the streak Miles are added (so a Pleasure Cruise Round
+    pays up to 10 Status Points and 10 Miles plus streak Miles, and streak Miles get no x1.5). `GET /v1/admin/economy` gains
+    `perfectTripBonusStatusPoints` and `perfectTripBonusMiles`. No new route.
+
+    **Changelog 0.47.0 (staff player search; docs/plans/player-search.md; migration 0042; T14).** Additive: two admin read routes, no change
+    to any existing response. `GET /v1/admin/players?q=` finds players by Callsign prefix or by exact principal (`searchAdminPlayers`), and
+    `GET /v1/admin/players/{principal}/awards` returns a player's Clipper Cards and Field Awards exactly as the player's own Logbook
+    shows them (`getAdminPlayerAwards`). Both are staff only, read only, write no audit row, accept the Admin's session cookie (at most 24 h
+    old) and are exempt from the client version gate. No email appears in either response, and search never matches one. Search shares the
+    per-principal auth rate bucket, so a type-ahead must debounce.
 
     **Changelog 0.46.0 (server-dealt Military Trips; docs/plans/server-dealt-trips.md; migration 0041; ruling WB-5 "whole deck at open").**
     Additive, plus one new 409. Vocabulary (ADR-0007): a backend **Round** is a Unity **Flight**, and a backend **Flight Segment** is a Unity
@@ -627,6 +693,8 @@ tags:
   - name: shop
   - name: store
     description: The store product catalog (player listing, staff editing); the store notification webhooks are still planned (wave P4).
+  - name: ads
+    description: The LevelPlay rewarded-video callback (server to server, not for the app).
   - name: purchases
     description: Verified store purchases and the player's entitlements (purchases plan).
   - name: admin
@@ -993,6 +1061,169 @@ paths:
         "426": { $ref: "#/components/responses/ClientUpdateRequired" }
         "429": { $ref: "#/components/responses/RateLimited" }
         "503": { $ref: "#/components/responses/ServiceUnavailable" }
+
+  /v1/me/daily-hint:
+    post:
+      tags: [player]
+      operationId: claimDailyHint
+      summary: Collect the First Class Pass day hint
+      description: |
+        The app calls this when Home loads. A First Class Pass member is paid +1 hint (`member_day_grant`, ref = `localDate`) once per
+        new local day; `POST /v1/trips` pays the same grant, so whichever call comes first on a day pays it. Nothing due (no Pass, already paid for
+        this date, or a date not later than the last one paid) answers 200 with `hintGrants: []`, writes nothing and does not move `progress.version`. A day on
+        which the app is never opened pays nothing and is never back-filled. The server judges the Pass with its own clock; `localDate` must be the date of server time plus
+        `utcOffsetMinutes` (15 minutes either side, as for `POST /v1/trips`), else 422 `local_date_mismatch` and nothing is written. Guests may call
+        it (they have no Pass, so they get `[]`).
+      parameters:
+        - $ref: "#/components/parameters/XClientVersion"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DailyHintRequest" }
+      responses:
+        "200":
+          description: The grants this call paid (possibly none), and the current progress.
+          headers:
+            X-Request-Id: { $ref: "#/components/headers/XRequestId" }
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DailyHintResponse" }
+        "400": { $ref: "#/components/responses/InvalidRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/PlayerNotFound" }
+        "413": { $ref: "#/components/responses/BodyRejected" }
+        "415": { $ref: "#/components/responses/BodyRejected" }
+        "422":
+          description: "`local_date_mismatch`: `localDate` does not match server time plus `utcOffsetMinutes`."
+          headers:
+            X-Request-Id: { $ref: "#/components/headers/XRequestId" }
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
+          x-error-codes: [local_date_mismatch]
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "426": { $ref: "#/components/responses/ClientUpdateRequired" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+
+  /v1/me/ad-rewards:
+    get:
+      tags: [player]
+      operationId: getAdRewards
+      summary: Rewarded videos left today
+      description: |
+        For the rewarded-video offer ("N left today"). Signed-in accounts only: a Firebase Anonymous guest earns nothing and gets 403 `account_required`
+        (the app also sees `commerceToken: null` on `GET /v1/me/entitlements`). `localDate` must be the date of server time plus `utcOffsetMinutes`
+        (15 minutes either side, as for `POST /v1/trips`), else 422 `local_date_mismatch`. `used` counts the rewards paid for that local date;
+        `remaining` is the smaller of `limit - used` and what the rolling 24 hour cap still allows, never negative. A read: no write, no
+        `progress.version` change. The callback is the judge: the day a reward is filed under comes from LevelPlay's event time and the offset
+        the app sent, so `remaining` can read higher than the callback will pay.
+      parameters:
+        - $ref: "#/components/parameters/XClientVersion"
+        - name: localDate
+          in: query
+          required: true
+          schema: { type: string, pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' }
+        - name: utcOffsetMinutes
+          in: query
+          required: true
+          schema: { type: integer, minimum: -720, maximum: 840 }
+      responses:
+        "200":
+          description: The allowance for that local date.
+          headers:
+            X-Request-Id: { $ref: "#/components/headers/XRequestId" }
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdRewardsStatus" }
+        "400": { $ref: "#/components/responses/InvalidRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/AccountRequired" }
+        "404": { $ref: "#/components/responses/PlayerNotFound" }
+        "422":
+          description: "`local_date_mismatch`: `localDate` does not match server time plus `utcOffsetMinutes`."
+          headers:
+            X-Request-Id: { $ref: "#/components/headers/XRequestId" }
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
+          x-error-codes: [local_date_mismatch]
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "426": { $ref: "#/components/responses/ClientUpdateRequired" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+
+  /v1/ads/levelplay/reward:
+    get:
+      tags: [ads]
+      operationId: receiveLevelPlayReward
+      summary: LevelPlay rewarded-video callback (server to server)
+      description: |
+        Called by LevelPlay after a completed rewarded video, never by the app: no Firebase token, exempt from the client version gate, its own per-IP
+        rate bucket. The only credential is the signature: lowercase hex `md5(timestamp + eventId + appUserId + rewards + privateKey)` over the
+        decoded strings exactly as received (`appUserId` as sent, hyphens or not), compared in constant time. The dashboard URL template is
+        `https://<host>/v1/ads/levelplay/reward?appUserId=[USER_ID]&rewards=[REWARDS]&eventId=[EVENT_ID]&itemName=[ITEM_NAME]`; LevelPlay adds `timestamp`
+        (`YYYYMMDDHHMM`, read as UTC), `signature` and the app's `custom_*` parameters. Checks run in this order: the per-IP rate limit, the `LEVELPLAY_REWARDS` switch (off is 503),
+        the shape of the parameters (a missing or repeated one, 400), the signature (401), then the lookup.
+
+        Success is HTTP 200 with the text `<eventId>:OK` and nothing else, also for an event that paid nothing: a duplicate (dedupe on the event id), a third
+        reward in a local day or a fifth in 24 hours (recorded `capped`), an unknown or erased user (recorded `orphan`). A player still stamped as a guest (a leftover token, or an account that linked but has not yet called `PUT /v1/me`) is answered 503 and nothing is recorded, so LevelPlay retries after `PUT /v1/me` clears the stamp. The amount is always +1, from the
+        server's rules; `rewards` is signed and checked but never used. The local day comes from the event time plus `custom_utcOffsetMinutes`; if that
+        offset is more than 15 minutes from the player's last Trip offset, the last Trip offset is used; with neither, UTC. A timestamp more than 15 minutes
+        ahead of the database clock is replaced by the database clock.
+
+        Every answer other than 200 `:OK` makes LevelPlay retry (20 times in 24 hours, then daily for about 7 days); an event older than that is lost.
+        A wrong dashboard URL or key therefore means about a week of retries. The 503 (ours: the switch is off, or a database error) is retried and
+        nothing is recorded.
+      security: []
+      parameters:
+        - { name: appUserId, in: query, required: true, description: The player's `commerceToken`, 32 hex digits (a hyphenated UUID is accepted and signed as sent)., schema: { type: string, maxLength: 36 } }
+        - { name: rewards, in: query, required: true, description: "LevelPlay's reward amount. Signed, never used.", schema: { type: string, pattern: '^[0-9]{1,6}$' } }
+        - { name: eventId, in: query, required: true, description: "LevelPlay's event id; the global dedupe key. Echoed in the reply.", schema: { type: string, pattern: '^[A-Za-z0-9_-]{1,64}$' } }
+        - { name: timestamp, in: query, required: true, description: "`YYYYMMDDHHMM`, UTC.", schema: { type: string, pattern: '^[0-9]{12}$' } }
+        - { name: signature, in: query, required: true, description: 32 hex digits in either case., schema: { type: string, maxLength: 128 } }
+        - { name: custom_utcOffsetMinutes, in: query, required: false, description: "The app's UTC offset in minutes (-720 to 840), sent through `LevelPlay_Rewarded_Server_Params`. Unsigned and untrusted; ignored when invalid or repeated.", schema: { type: string } }
+      responses:
+        "200":
+          description: Recorded (granted, capped, orphan or duplicate). The body is exactly `<eventId>:OK`.
+          headers:
+            X-Request-Id: { $ref: "#/components/headers/XRequestId" }
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
+          content:
+            text/plain:
+              schema: { type: string, pattern: '^[A-Za-z0-9_-]{1,64}:OK$' }
+        "400":
+          description: A required parameter is missing or repeated, or one has a bad shape (including an impossible timestamp). Nothing is recorded; LevelPlay retries.
+          headers:
+            X-Request-Id: { $ref: "#/components/headers/XRequestId" }
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
+          x-error-codes: [invalid_request]
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: The signature does not match (wrong length, not hex, or wrong value). Nothing is read or written.
+          headers:
+            X-Request-Id: { $ref: "#/components/headers/XRequestId" }
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
+          x-error-codes: [invalid_signature]
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503":
+          description: Ours, transient or switched off (`LEVELPLAY_REWARDS=off`); LevelPlay retries. Nothing is recorded.
+          headers:
+            X-Request-Id: { $ref: "#/components/headers/XRequestId" }
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
+            Retry-After: { $ref: "#/components/headers/RetryAfter" }
+          x-error-codes: [service_unavailable]
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
 
   /v1/me/active-rank:
     put:
@@ -1455,7 +1686,12 @@ paths:
         completes it in the same transaction (its Clipper Cards, Award counters, Field Awards and Trip hint are recorded,
         exactly as `POST /v1/trips/{tripId}/complete` would) and then opens the new segment. The response here carries only
         the new segment; the app reads the completed one's lists by calling `complete` on its `tripId`, which replays the
-        stored answer (`replayed: true`). A segment with fewer than ten banked Rounds is abandoned as before.
+        stored answer (`replayed: true`). A segment with fewer than ten banked Rounds is abandoned as before. That Trip's own hint, if due,
+        shows only in `progress.hints`.
+
+        **First Class Pass day hint (0.51.0).** For a Pass member the open also pays the day hint (`member_day_grant`, +1, ref = `localDate`) when
+        `localDate` is later than the last date paid, in the same transaction; it is listed in `hintGrants` (otherwise `[]`), and the replay (200) of that
+        open repeats it. `POST /v1/me/daily-hint` pays the same grant without opening a Trip.
 
         When a full segment must be completed and the server's content documents are not seeded yet (a window right after a
         first start), this answers 503 `service_unavailable` with `Retry-After`, and nothing is written: retry the same request.
@@ -1543,7 +1779,7 @@ paths:
         the outcome (all correct or not, hint use, Go Around against the previous completed segment, the Red-Eye
         window), collects Clipper Cards from the correct Rounds, updates the Field Award counters, evaluates all 28
         Field Awards against the catalog in force, and grants the Trip hint (+1 on every 4th completed segment, Unity
-        `HintBank`). Field Awards pay no Miles or Status Points. The Rounds were already paid when they were banked.
+        `HintBank`; every 2nd with a First Class Pass held at the 10th Flight's bank time). Field Awards pay no Miles or Status Points. The Rounds were already paid when they were banked.
 
         The first call answers `replayed: false`. Idempotent: a repeat returns the stored outcome, the same `fieldAwards`,
         `clipperCards` and `hintGrants` (read back from what the first call stored), with `replayed: true`, and pays and
@@ -1795,8 +2031,8 @@ paths:
         "503": { $ref: "#/components/responses/ServiceUnavailable" }
 
   # ---------------------------------------------------------------------------------------------------------
-  # Purchases (Phase 4, wave P; docs/plans/purchases.md, docs/briefs/commerce.md). Built in 0.20.0, except the two store-notification
-  # webhooks (wave P4), which stay x-planned and answer 404 `not_found`.
+  # Purchases (Phase 4, wave P; docs/plans/purchases.md, docs/briefs/commerce.md). Built in 0.20.0; the two store-notification
+  # webhooks were built in the store lifecycle release (docs/plans/store-lifecycle.md, 0.50.0).
   # ---------------------------------------------------------------------------------------------------------
 
   /v1/purchases:
@@ -1911,7 +2147,7 @@ paths:
         Signed-in player (404 `player_not_found` before `PUT /v1/me`). `commerceToken` is the opaque per-player UUID the app
         hands to the stores as Apple `appAccountToken` (the UUID) and, as 32 hex digits without hyphens, as Google
         `obfuscatedExternalAccountId` (and later the ad network's user id). It is random, created on the first read (every later read
-        returns the same value), and never derived from the Firebase uid. `firstClassPass` is true while `firstClassUntil` is in the
+        returns the same value), and never derived from the Firebase uid. **Null for a Firebase Anonymous guest (0.52.0)**: no token is created for a guest, which is how the app knows to hide the rewarded-video offer. `firstClassPass` is true while `firstClassUntil` is in the
         future on the database clock (`evaluatedAt`, the same instant `Progress` uses); `productId` is the product of the subscription
         that sets `firstClassUntil` (null without a Pass, and null while only a staff grant holds the window, 0.43.0). `firstClassUntil` is the greater of the latest store subscription end and the latest staff Pass grant end. Reads do not bump `progress.version`.
       parameters:
@@ -2251,17 +2487,16 @@ paths:
   /v1/store/notifications/apple:
     post:
       tags: [store]
-      x-planned: true
-      x-planned-note: Purchases plan wave P4 (docs/plans/purchases.md, "Next waves"). Not built, not scheduled; answers 404 not_found today.
       operationId: receiveAppleStoreNotification
       summary: Apple App Store Server Notification v2 (webhook)
       description: |
-        PLANNED (wave P4). Called by Apple, not the app: no Firebase token, exempt from the client version gate and the per-IP rate limit.
-        The body is Apple's `{ signedPayload }`; the server verifies the JWS itself, de-duplicates by `notificationUUID` and re-fetches the
-        transaction before acting. A non-2xx answer on a transient failure makes Apple retry.
+        Called by Apple, not the app: no Firebase token, exempt from the client version gate, `STORE_NOTIFICATIONS` (`on` | `off`) switches it. Its only credential is the signature: `signedPayload` must verify as an App Store JWS (signature, chain, bundle id, environment) or the answer is 400, which Apple does not retry. The notification UUID (`notificationUUID`) is recorded in the same transaction as its effect, so a replay changes nothing. A notification never creates a purchase: it changes a Pass chain or refunds a purchase the server already holds. An unknown reference, a type the server does not act on (for example `CONSUMPTION_REQUEST`, `REFUND_DECLINED`, renewal-preference changes) and a payload for another environment than the owner row's are acknowledged (200) and logged. A reversed refund of a consumable is not re-credited. An hourly catch-up replays notifications Apple could not deliver (`onlyFailures`).
+
+        A 503 with `Retry-After: 60` is ours and Apple retries: the route is off (`STORE_NOTIFICATIONS=off`), the decoder could not run (OCSP, network or the app identifier setting), too many payloads are being decoded at once, or a refund names a purchase the server has not seen and the event is under an hour old.
       security: []
       requestBody:
         required: true
+        description: At most 128 KB (larger is 413).
         content:
           application/json:
             schema:
@@ -2271,16 +2506,34 @@ paths:
                 signedPayload: { type: string, maxLength: 65536 }
       responses:
         "200":
-          description: Accepted (or ignored as a duplicate or unknown event). Empty object.
+          description: Accepted, including duplicates, ignored types and unknown references. Empty object.
           headers:
             X-Request-Id: { $ref: "#/components/headers/XRequestId" }
             Cache-Control: { $ref: "#/components/headers/NoStore" }
           content:
             application/json:
               schema: { type: object, additionalProperties: false }
-        "400": { $ref: "#/components/responses/InvalidRequest" }
+        "400":
+          description: The body is not `{ signedPayload }` (unknown fields are refused), or the JWS does not verify. Apple does not retry a 400.
+          headers:
+            X-Request-Id: { $ref: "#/components/headers/XRequestId" }
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
+          x-error-codes: [invalid_request]
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "413":
+          description: Body over 128 KB.
+          headers:
+            X-Request-Id: { $ref: "#/components/headers/XRequestId" }
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
+          x-error-codes: [invalid_request]
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
         "503":
-          description: Transient failure; Apple retries.
+          description: Ours, transient or switched off; Apple retries. See the description above.
           headers:
             X-Request-Id: { $ref: "#/components/headers/XRequestId" }
             Cache-Control: { $ref: "#/components/headers/NoStore" }
@@ -2293,18 +2546,26 @@ paths:
   /v1/store/notifications/google:
     post:
       tags: [store]
-      x-planned: true
-      x-planned-note: Purchases plan wave P4 (docs/plans/purchases.md, "Next waves"). Not built, not scheduled; answers 404 not_found today.
       operationId: receiveGoogleStoreNotification
       summary: Google Play real-time developer notification (Pub/Sub push webhook)
       description: |
-        PLANNED (wave P4). Called by Google Cloud Pub/Sub, not the app: no Firebase token (the server verifies the push's OIDC JWT:
-        issuer, audience, service account, verified email), exempt from the client version gate and the per-IP rate limit. De-duplicated
-        by `messageId`; the server always re-fetches the purchase from the Play API before acting. A non-2xx answer on a transient failure
-        makes Pub/Sub retry.
+        Called by Google Cloud Pub/Sub (a push subscription), not the app. The push's `Authorization: Bearer` OIDC token is the only
+        credential and is checked before the body is read: RS256, Google's issuer, the configured audience, the configured push service
+        account with a verified email. A token that fails is 401, and Pub/Sub retries. While the route is off (`STORE_NOTIFICATIONS=off`
+        or the push settings are unset) every request is 503, whatever its token.
+
+        The body is Pub/Sub's push envelope. A body that is not one, or a notification that cannot be read, is acknowledged (200) and
+        logged, because a retry cannot fix it. A repeated `messageId` is acknowledged without a change. The message is only a signal:
+        the server re-reads the purchase from the Play API before it acts, and a voided purchase is confirmed with Play before any
+        clawback. A test notification is acknowledged. A purchase the server does not hold is ignored, and a replaced subscription
+        token is not re-keyed (the app's purchase call creates the new chain). A notification never creates a purchase.
+
+        A 503 is ours and Pub/Sub retries: the route is off, Google's signing keys could not be fetched, the Play re-read failed, or a
+        refund names a purchase the server has not seen and the event is under an hour old. A 503 carries no `Retry-After`.
       security: []
       requestBody:
         required: true
+        description: Pub/Sub push envelope. Other fields are ignored. At most 16 KB.
         content:
           application/json:
             schema:
@@ -2315,25 +2576,34 @@ paths:
                   type: object
                   required: [data, messageId]
                   properties:
-                    data: { type: string, maxLength: 65536, description: Base64 of the notification JSON. }
-                    messageId: { type: string, maxLength: 128 }
+                    data: { type: string, maxLength: 16384, description: Base64 of the notification JSON. }
+                    messageId: { type: string, maxLength: 100 }
                 subscription: { type: string, maxLength: 256 }
       responses:
         "200":
-          description: Accepted (or ignored as a duplicate or unknown event). Empty object.
+          description: Acknowledged (including duplicates, test, ignored and malformed messages). Empty object.
           headers:
             X-Request-Id: { $ref: "#/components/headers/XRequestId" }
             Cache-Control: { $ref: "#/components/headers/NoStore" }
           content:
             application/json:
               schema: { type: object, additionalProperties: false }
-        "400": { $ref: "#/components/responses/InvalidRequest" }
-        "503":
-          description: Transient failure; Pub/Sub retries.
+        "401":
+          description: The push's OIDC token is missing, malformed, or not Google's, for our audience and service account, or its email is not verified. Pub/Sub retries.
           headers:
             X-Request-Id: { $ref: "#/components/headers/XRequestId" }
             Cache-Control: { $ref: "#/components/headers/NoStore" }
-            Retry-After: { $ref: "#/components/headers/RetryAfter" }
+          x-error-codes: [unauthorized]
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "413": { $ref: "#/components/responses/BodyRejected" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503":
+          description: Ours, transient or switched off; Pub/Sub retries. No `Retry-After`.
+          headers:
+            X-Request-Id: { $ref: "#/components/headers/XRequestId" }
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
           x-error-codes: [service_unavailable]
           content:
             application/json:
@@ -2403,12 +2673,13 @@ paths:
       description: |
         Admin only (a photographer or player is 403). No query parameters: any key is 400 `invalid_request`. Read only; nothing here
         is editable. The values are the constants the rules use, so they cannot drift from what the server awards. Order of
-        application for one Round: (1) the per-Round award, the Perfect or Standard completion points plus the speed bonus when
-        strictly more than half the clock is left; Miles equal that sum plus the streak Miles, `min(streak x streakMilesPerPerfectRound,
-        streakMilesCap)` on the streak carried INTO the Round (Miles only, never Status Points); an unfinished Round pays nothing;
-        (2) on a Pleasure Cruise Round, Status Points and Miles are each capped at `pleasureCruiseCapPerRound`; (3) for a First Class
-        Pass holder, each is multiplied by `firstClassMultiplier` and rounded half up. Only what exists is listed: there is no
-        perfect-Trip bonus and no daily member hint yet. Exempt from the client version gate.
+        application for one Round: (1) the base award, the Perfect or Standard completion points plus the speed bonus when strictly
+        more than half the clock is left (Status Points and Miles are equal at this step); an unfinished Round pays nothing; (2) on a
+        Pleasure Cruise Round, each is capped at `pleasureCruiseCapPerRound`; (3) for a First Class Pass holder, each is multiplied by
+        `firstClassMultiplier` and rounded half up; (4) the streak Miles, `min(streak x streakMilesPerPerfectRound, streakMilesCap)` on
+        the streak carried INTO the Round, are added to Miles only (never Status Points), after the cap and the multiplier. A Trip of ten
+        perfect Flights also pays `perfectTripBonusStatusPoints` and `perfectTripBonusMiles` once (x`firstClassMultiplier` for a Pass
+        holder, no Pleasure Cruise cap). Only what exists is listed: there is no daily member hint yet. Exempt from the client version gate.
       security:
         - firebaseBearer: []
         - firebaseSessionCookie: []
@@ -2424,6 +2695,85 @@ paths:
         "400": { $ref: "#/components/responses/InvalidRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+
+  /v1/admin/players:
+    get:
+      tags: [admin]
+      operationId: searchAdminPlayers
+      summary: Find players by Callsign prefix or principal
+      description: |
+        Admin only; read only; writes no audit row. `q` (required, once, trimmed) is either an exact principal of this project
+        (`firebase:<project>:<uid>`: a point lookup returning 0 or 1 row, the only way to find a guest with no Callsign) or a Callsign prefix
+        of 3 to 16 letters or digits, matched case-insensitively from the start of the Callsign. Email addresses are not searched and a bare
+        Firebase uid is not accepted (400). A principal of another project is 400; a principal of this project that does not exist is 200
+        with an empty list. Rows are ordered by Callsign (a player without one appears only in a principal lookup). `limit` is 1 to 100
+        (default 25). `nextCursor` is opaque and bound to the prefix (case-folded) it was made under: pass it back as `cursor` with the same
+        `q`; another `q`, or an edited or foreign cursor, is 400 `invalid_request`. A player created while paging shows up on a fresh traversal.
+        Accepts the Admin's session cookie (at most 24 h old). Exempt from the client version gate.
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: A Callsign prefix (3 to 16 of A-Z, a-z, 0-9) or an exact principal of this project.
+          schema: { type: string, minLength: 1, maxLength: 200 }
+        - name: cursor
+          in: query
+          required: false
+          description: Opaque; only a `nextCursor` this route returned for the same `q` is accepted (otherwise 400). Ignored for a principal lookup.
+          schema: { type: string, pattern: "^[A-Za-z0-9_-]{1,100}$" }
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+      security:
+        - firebaseBearer: []
+        - firebaseSessionCookie: []
+      responses:
+        "200":
+          description: A page of players (possibly none).
+          headers:
+            X-Request-Id: { $ref: "#/components/headers/XRequestId" }
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminPlayerPage" }
+        "400": { $ref: "#/components/responses/InvalidRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+
+  /v1/admin/players/{principal}/awards:
+    get:
+      tags: [admin]
+      operationId: getAdminPlayerAwards
+      summary: A player's Clipper Cards and Field Awards
+      description: |
+        Admin only; read only; writes no audit row. The same `clipperCards` and `fieldAwards` the player's own `GET /v1/me/logbook` returns
+        (built by the same code, from one consistent snapshot, against the catalog in force), plus who they belong to. No ETag and no
+        conditional request; recent Trips and counters are not included. A guest works. 404 `player_not_found` for an unknown or deleted
+        player; 400 for a malformed principal or any query parameter; 503 `service_unavailable` when the content documents are not seeded
+        yet. Accepts the Admin's session cookie (at most 24 h old). Exempt from the client version gate.
+      parameters:
+        - $ref: "#/components/parameters/AccountPrincipal"
+      security:
+        - firebaseBearer: []
+        - firebaseSessionCookie: []
+      responses:
+        "200":
+          description: The player's Cards and awards.
+          headers:
+            X-Request-Id: { $ref: "#/components/headers/XRequestId" }
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminPlayerAwards" }
+        "400": { $ref: "#/components/responses/InvalidRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/PlayerNotFound" }
         "429": { $ref: "#/components/responses/RateLimited" }
         "503": { $ref: "#/components/responses/ServiceUnavailable" }
 
@@ -6566,6 +6916,7 @@ components:
                 - end_date_not_future
                 - contact_invalid
                 - content_version_mismatch
+                - invalid_signature
             message:
               type: string
               description: For logs, not for display or logic.
@@ -6672,7 +7023,7 @@ components:
         action:
           type: string
           description: One of the audit actions; the list is pinned to `ADMIN_AUDIT_ACTIONS` by a test.
-          enum: [content_import, content_publish, content_edit, content_retire, content_restore, role_request, role_approve, role_reject, role_grant, role_revoke, role_block, role_unblock, role_email_edit, media_upload, media_version, media_edit, media_publish, media_withdraw, content_media_link, media_rights, media_import, store_product_create, store_product_edit, store_product_retire, store_product_restore, editorial_create, editorial_save, content_prepare, release_create, release_activate, release_restore, media_review, role_self_activate, refresh_reuse, marketplace_import, marketplace_edit, rank_grant, pass_grant]
+          enum: [content_import, content_publish, content_edit, content_retire, content_restore, role_request, role_approve, role_reject, role_grant, role_revoke, role_block, role_unblock, role_email_edit, media_upload, media_version, media_edit, media_publish, media_withdraw, content_media_link, media_rights, media_import, store_product_create, store_product_edit, store_product_retire, store_product_restore, editorial_create, editorial_save, content_prepare, release_create, release_activate, release_restore, media_review, role_self_activate, refresh_reuse, marketplace_import, marketplace_edit, rank_grant, pass_grant, store_refund]
         actor: { type: string, description: "The stored actor string as-is: `firebase:<project>:<uid>`, `operator:<os user>`, `system:signup`, `system:self-serve-0031` or `system:admin-refresh` (the Admin's refresh store, action `refresh_reuse`, entity = the principal, detail `{ familyId }`). Never an email or a name." }
         detail:
           type: object
@@ -6690,21 +7041,23 @@ components:
       type: object
       additionalProperties: false
       description: The live economy numbers, read from the same constants the server rules use (OI-09). Read only.
-      required: [format, scoring, ranks, hints, trips, dealing]
+      required: [format, scoring, ranks, hints, trips, adRewards, dealing, adRewardEvents24h]
       properties:
         format: { type: string, const: economy.v1, description: Shape marker. }
         scoring:
           type: object
           additionalProperties: false
-          required: [perfectCompletionStatusPoints, standardCompletionStatusPoints, speedBonusStatusPoints, streakMilesPerPerfectRound, streakMilesCap, firstClassMultiplier, pleasureCruiseCapPerRound]
+          required: [perfectCompletionStatusPoints, standardCompletionStatusPoints, speedBonusStatusPoints, streakMilesPerPerfectRound, streakMilesCap, firstClassMultiplier, pleasureCruiseCapPerRound, perfectTripBonusStatusPoints, perfectTripBonusMiles]
           properties:
             perfectCompletionStatusPoints: { type: integer, description: "Status Points (and Miles) for a finished Round with no error and no hint." }
             standardCompletionStatusPoints: { type: integer, description: "Status Points (and Miles) for any other finished Round." }
             speedBonusStatusPoints: { type: integer, description: "Added to Status Points and Miles when a finished Round has strictly more than half the clock left." }
             streakMilesPerPerfectRound: { type: integer, description: "Miles (never Status Points) per Perfect Completion in the streak carried into the Round." }
             streakMilesCap: { type: integer, description: "The most streak Miles one Round can add." }
-            firstClassMultiplier: { type: number, description: "Applied to both Status Points and Miles of a Round for a First Class Pass holder, after the Pleasure Cruise cap, rounded half up." }
-            pleasureCruiseCapPerRound: { type: integer, description: "Ceiling on one Pleasure Cruise Round's Status Points and on its Miles (streak Miles included), applied before the First Class multiplier." }
+            firstClassMultiplier: { type: number, description: "Applied to both Status Points and Miles of a Round for a First Class Pass holder, after the Pleasure Cruise cap, rounded half up. Not applied to the streak Miles, which are added after it." }
+            pleasureCruiseCapPerRound: { type: integer, description: "Ceiling on one Pleasure Cruise Round's base Status Points and base Miles, applied before the First Class multiplier. The streak Miles are added after it, so a Pleasure Cruise Round can pay more Miles than this." }
+            perfectTripBonusStatusPoints: { type: integer, description: "Status Points a perfect Trip (ten Flights, all finished, 0 errors, no hint) pays once, before the First Class multiplier; no Pleasure Cruise cap." }
+            perfectTripBonusMiles: { type: integer, description: "Miles a perfect Trip pays once, before the First Class multiplier; not counted toward milesEarned." }
         ranks:
           type: array
           description: The five ranks in ladder order, lowest first.
@@ -6727,11 +7080,30 @@ components:
         trips:
           type: object
           additionalProperties: false
-          required: [flightsPerTrip, tripsPerEarnedHint, daysPerEarnedHint]
+          required: [flightsPerTrip, tripsPerEarnedHint, tripsPerEarnedHintWithPass, daysPerEarnedHint, memberHintsPerDay]
           properties:
             flightsPerTrip: { type: integer, description: Flights (Rounds) in one Trip. }
             tripsPerEarnedHint: { type: integer, description: Trips that earn one hint. }
+            tripsPerEarnedHintWithPass: { type: integer, description: Trips that earn one hint for a First Class Pass member. }
             daysPerEarnedHint: { type: integer, description: Days of play that earn one hint. }
+            memberHintsPerDay: { type: integer, description: Hints a First Class Pass member is paid for each new local day. }
+        adRewards:
+          type: object
+          additionalProperties: false
+          required: [hintsPerEvent, hintsPerDay, maxPer24Hours]
+          properties:
+            hintsPerEvent: { type: integer, description: Hints one verified rewarded video pays. }
+            hintsPerDay: { type: integer, description: Most rewarded videos paid per local day. }
+            maxPer24Hours: { type: integer, description: Most rewarded videos paid in any rolling 24 hours (the backstop against an offset flip). }
+        adRewardEvents24h:
+          type: object
+          additionalProperties: false
+          description: LevelPlay callbacks recorded in the last 24 hours, by outcome.
+          required: [granted, capped, orphan]
+          properties:
+            granted: { type: integer, minimum: 0 }
+            capped: { type: integer, minimum: 0 }
+            orphan: { type: integer, minimum: 0 }
         dealing:
           type: object
           additionalProperties: false
@@ -7952,16 +8324,26 @@ components:
           oneOf: [{ $ref: "#/components/schemas/StorePurchase" }, { type: "null" }]
           description: The recorded grant; null when `status` is `pending`.
         progress: { $ref: "#/components/schemas/Progress" }
+    AdRewardsStatus:
+      type: object
+      additionalProperties: false
+      required: [localDate, limit, used, remaining]
+      properties:
+        localDate: { type: string, format: date, description: The date asked for, echoed. }
+        limit: { type: integer, description: Rewarded videos that pay per local day. }
+        used: { type: integer, minimum: 0, description: Rewards already paid and filed under `localDate`. }
+        remaining: { type: integer, minimum: 0, description: "The smaller of `limit - used` and the rolling 24 hour allowance still open; never negative." }
+
     Entitlements:
       type: object
       additionalProperties: false
       required: [commerceToken, firstClassPass, firstClassUntil, productId, evaluatedAt]
       properties:
         commerceToken:
-          type: string
+          type: [string, "null"]
           format: uuid
           description: |
-            Opaque per-player token for the stores: Apple `appAccountToken` as this UUID, Google `obfuscatedExternalAccountId` as 32 hex
+            Null for a Firebase Anonymous guest (0.52.0). Otherwise the opaque per-player token for the stores: Apple `appAccountToken` as this UUID, Google `obfuscatedExternalAccountId` as 32 hex
             digits without hyphens. Random, stable once created, unrelated to the Firebase uid.
         firstClassPass: { type: boolean, description: True while `firstClassUntil` is in the future at `evaluatedAt`. }
         firstClassUntil: { type: [string, "null"], format: date-time }
@@ -8042,7 +8424,7 @@ components:
           type: string
           enum: [active, grace, billing_retry, on_hold, expired, revoked]
           description: |
-            The store-reported state, set by a verified purchase and (planned) store notifications; never re-judged against the clock.
+            The store-reported state, set by a verified purchase and by store notifications (0.50.0); never re-judged against the clock.
             A subscription past `expiresAt` can still read `active` until the store reports otherwise. Whether it is lapsed is
             `expiresAt` <= `evaluatedAt`; the Pass itself is `firstClassPass`.
         expiresAt: { type: string, format: date-time }
@@ -8160,6 +8542,13 @@ components:
       properties:
         trip: { $ref: "#/components/schemas/FlightSegment" }
         progress: { $ref: "#/components/schemas/Progress" }
+        hintGrants:
+          type: array
+          description: |
+            0.51.0. Present on `POST /v1/trips` only. Hints this open paid: one `member_day_grant` for a First Class Pass member's new local day,
+            else empty. A replay (200) repeats what that open paid. The Trip hint of an implicitly completed previous Trip is not listed here
+            (read `progress.hints`, or call `complete`, which replays it).
+          items: { $ref: "#/components/schemas/HintGrant" }
         codeSearchBoards:
           type: array
           minItems: 10
@@ -8281,8 +8670,13 @@ components:
           the server maps it to the Card key frozen on the stored item (the client's answer text, design 3.5). An id the
           content store does not hold is rejected; a retired item is accepted (A6). On a Round of a server-dealt Trip (0.46.0,
           `trip.mode` `dealt` with `flights`) the identity is the stored deck's: `aircraftKey` may be null, a string must be the
-          dealt `itemId` (else 400), the Card key is the deck's (null = no Card), and `errorCount` is at most 3 and `attempts` at most 4
-          (ASSUMPTION: a four-option Flight).
+          dealt `itemId` (else 400) and the Card key is the deck's (null = no Card). With `picks` (0.49.0) the server derives
+          `finished` (the last pick is the right option), `errorCount` (the wrong picks) and `attempts` (the picks) and they replace the
+          client's; with W the number of wrong picks, W is at most 2 when the right option is picked and at most 3 when it is not, one
+          less each when a hint was used (this Round's hint spent, or `usedHint`). The right option may only come last and every id must
+          be one of the Flight's options; otherwise 400. Without `picks` the client's facts are used, `errorCount` at most 3 and
+          `attempts` at most 4 (a four-option Flight), unless the server requires `picks` (then 400).
+          `picks` on any other Round is 400.
         - every other module: `aircraftKey` is null.
         - `attempts` >= `errorCount`, and >= 1 when `finished`.
         - `answerMs` may not exceed the server's own issue-to-result time by more than 2,000 ms.
@@ -8306,7 +8700,30 @@ components:
           minimum: 0
           maximum: 1000
           description: Answers submitted in this Flight, the correct one included.
+        picks:
+          type: array
+          maxItems: 4
+          uniqueItems: true
+          items: { type: string, enum: [A, B, C, D] }
+          description: "Option ids tapped on a dealt Military Flight, in tap order, effective taps only (no repeat or post-settle taps); `[]` is a timeout with no tap. Send only when `trip.mode` is `dealt`; on any other Round it is 400."
 
+    DailyHintRequest:
+      type: object
+      additionalProperties: false
+      required: [localDate, utcOffsetMinutes]
+      properties:
+        localDate: { $ref: "#/components/schemas/LocalDate" }
+        utcOffsetMinutes: { type: integer, minimum: -720, maximum: 840 }
+    DailyHintResponse:
+      type: object
+      additionalProperties: false
+      required: [hintGrants, progress]
+      properties:
+        hintGrants:
+          type: array
+          description: Empty when nothing was due (no Pass, already paid, or a date not later than the last one paid).
+          items: { $ref: "#/components/schemas/HintGrant" }
+        progress: { $ref: "#/components/schemas/Progress" }
     HintGrant:
       type: object
       additionalProperties: false
@@ -8315,8 +8732,8 @@ components:
       properties:
         kind:
           type: string
-          enum: [trip_grant, day_streak_grant]
-          description: "`trip_grant`: every 4th completed Flight Segment (ref = tripId; emitted by `complete`). `day_streak_grant`: every 7th consecutive local day with a banked Round (ref = that local date; built in T2)."
+          enum: [trip_grant, day_streak_grant, member_day_grant]
+          description: "`trip_grant`: every 4th completed Trip, every 2nd with a First Class Pass (ref = tripId; emitted by `complete`). `day_streak_grant`: every 7th consecutive local day with a banked Flight (ref = that local date; built in T2). `member_day_grant` (0.51.0): the First Class Pass hint for a new local day (ref = that local date; emitted by `POST /v1/me/daily-hint` and `POST /v1/trips`). All three can arrive on one day and stack."
         hints: { type: integer, minimum: 1 }
         ref: { type: string }
 
@@ -8339,8 +8756,8 @@ components:
         goAround: { type: boolean, description: "All correct, and the previous completed segment was not (Go Around)." }
         nightTrip: { type: boolean, description: "Completed 22:00 up to 05:00 local (Red-Eye Special). Local = server time of the 10th banked Round + utcOffsetMinutes." }
         bestStreak: { type: integer, minimum: 0, maximum: 10, description: Longest Perfect Streak inside the segment. }
-        miles: { type: integer, minimum: 0, description: Miles its Rounds earned. }
-        statusPoints: { type: integer, minimum: 0, description: Status Points its Rounds earned. }
+        miles: { type: integer, minimum: 0, description: Miles its Rounds earned (excludes the perfect-Trip bonus; see `perfectTripBonus` on the completion). }
+        statusPoints: { type: integer, minimum: 0, description: Status Points its Rounds earned (excludes the perfect-Trip bonus). }
         localDate: { $ref: "#/components/schemas/LocalDate" }
         completedAt: { type: string, format: date-time }
         catalogVersion: { type: integer, minimum: 1, description: The Field Award catalog version it was judged against. }
@@ -8362,7 +8779,7 @@ components:
     FlightSegmentCompletion:
       type: object
       additionalProperties: false
-      required: [trip, fieldAwards, clipperCards, hintGrants, replayed, progress]
+      required: [trip, fieldAwards, clipperCards, hintGrants, perfectTripBonus, replayed, progress]
       properties:
         trip: { $ref: "#/components/schemas/FlightSegmentSummary" }
         fieldAwards:
@@ -8376,8 +8793,21 @@ components:
         hintGrants:
           type: array
           items: { $ref: "#/components/schemas/HintGrant" }
+        perfectTripBonus:
+          description: The perfect-Trip set bonus this Trip paid, read back from the Trip on a replay; null when it paid none (not perfect, or completed before 0.48.0).
+          oneOf:
+            - { $ref: "#/components/schemas/PerfectTripBonus" }
+            - { type: "null" }
         replayed: { type: boolean, description: True when the segment was already completed; nothing changed. }
         progress: { $ref: "#/components/schemas/Progress" }
+
+    PerfectTripBonus:
+      type: object
+      additionalProperties: false
+      required: [statusPoints, miles]
+      properties:
+        statusPoints: { type: integer, minimum: 0, description: "Status Points credited (1,000; 1,500 with a First Class Pass at the 10th Round)." }
+        miles: { type: integer, minimum: 0, description: "Miles credited as one `trip_bonus` ledger row (ref = tripId); not counted toward milesEarned." }
 
     FieldAwardId:
       type: string
@@ -8556,6 +8986,40 @@ components:
         clipperCards:
           type: array
           description: Every collected Card, oldest first.
+          items: { $ref: "#/components/schemas/ClipperCardRecord" }
+        fieldAwards: { $ref: "#/components/schemas/FieldAwardBoard" }
+    AdminPlayerRow:
+      type: object
+      additionalProperties: false
+      required: [principal, callsign, anonymous, createdAt]
+      description: "One search hit. Exactly these four fields, no email, balances, rank or versions."
+      properties:
+        principal: { type: string, description: "`firebase:<project>:<uid>`." }
+        callsign: { type: [string, "null"], pattern: "^[A-Z0-9]{3,16}$", description: "Null for a player who has not claimed one (a guest, for instance)." }
+        anonymous: { type: boolean, description: True while the player is a Firebase Anonymous guest that has not linked an account. }
+        createdAt: { type: string, format: date-time }
+    AdminPlayerPage:
+      type: object
+      additionalProperties: false
+      required: [players, nextCursor]
+      properties:
+        players:
+          type: array
+          maxItems: 100
+          items: { $ref: "#/components/schemas/AdminPlayerRow" }
+        nextCursor: { type: [string, "null"], description: Null on the last page and for a principal lookup. }
+    AdminPlayerAwards:
+      type: object
+      additionalProperties: false
+      required: [principal, callsign, anonymous, logbookVersion, clipperCards, fieldAwards]
+      properties:
+        principal: { type: string }
+        callsign: { type: [string, "null"], pattern: "^[A-Z0-9]{3,16}$" }
+        anonymous: { type: boolean }
+        logbookVersion: { type: integer, minimum: 1, description: "`Logbook.version` of this player (players.logbook_version)." }
+        clipperCards:
+          type: array
+          description: Every collected Card, oldest first (as `Logbook.clipperCards`).
           items: { $ref: "#/components/schemas/ClipperCardRecord" }
         fieldAwards: { $ref: "#/components/schemas/FieldAwardBoard" }
     LogbookEnvelope:
