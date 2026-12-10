@@ -254,19 +254,23 @@ export type ForumFailure = {
   sanction?: ForumSanction;
 };
 
-async function call<T>(run: () => Promise<unknown>, schema: z.ZodType<T>): Promise<MemberResult<T>> {
+/** Every failed member call is logged by name with its status and code (or the off-contract fields), never with ids, text or tokens. */
+async function call<T>(label: string, run: () => Promise<unknown>, schema: z.ZodType<T>): Promise<MemberResult<T>> {
   try {
     const parsed = schema.safeParse(await run());
-    return parsed.success ? { ok: true, data: parsed.data } : { ok: false, error: failure(new BackendError(502, "bad_response")) };
+    if (parsed.success) return { ok: true, data: parsed.data };
+    console.error(`[forum] ${label}: answer off the contract at`, parsed.error.issues.slice(0, 5).map((i) => i.path.join(".") || "(root)").join(", "));
+    return { ok: false, error: failure(new BackendError(502, "bad_response")) };
   } catch (error) {
+    console.error(`[forum] ${label} failed:`, error instanceof BackendError ? `${error.status} ${error.code}` : error instanceof Error ? error.name : "unknown");
     return { ok: false, error: failure(error) };
   }
 }
 
 export const forumMember = {
-  standing: (client: BackendClient) => call(() => client.getJson("/v1/me/forum/standing"), standingSchema),
+  standing: (client: BackendClient) => call("standing", () => client.getJson("/v1/me/forum/standing"), standingSchema),
   viewer: (client: BackendClient, topicId: number, commentIds: number[]) =>
-    call(
+    call("viewer", 
       () =>
         client.getJson(
           `/v1/me/forum/topics/${topicId}/viewer${commentIds.length ? `?commentIds=${commentIds.slice(0, 50).join(",")}` : ""}`,
@@ -274,21 +278,21 @@ export const forumMember = {
       viewerSchema,
     ),
   post: (client: BackendClient, topicId: number, body: string) =>
-    call(() => client.send("POST", `/v1/me/forum/topics/${topicId}/comments`, { body }), created),
+    call("post", () => client.send("POST", `/v1/me/forum/topics/${topicId}/comments`, { body }), created),
   remove: (client: BackendClient, commentId: number) =>
-    call(async () => (await client.send("DELETE", `/v1/me/forum/comments/${commentId}`, undefined)) ?? {}, z.object({}).passthrough()),
+    call("delete", async () => (await client.send("DELETE", `/v1/me/forum/comments/${commentId}`, undefined)) ?? {}, z.object({}).passthrough()),
   like: (client: BackendClient, commentId: number, liked: boolean) =>
-    call(() => client.send(liked ? "PUT" : "DELETE", `/v1/me/forum/comments/${commentId}/like`, undefined), likeState),
+    call("like", () => client.send(liked ? "PUT" : "DELETE", `/v1/me/forum/comments/${commentId}/like`, undefined), likeState),
   report: (client: BackendClient, commentId: number, reason: ReportReason, note: string) =>
-    call(
+    call("report", 
       () => client.send("POST", `/v1/me/forum/comments/${commentId}/reports`, note ? { reason, note } : { reason }),
       reportReceipt,
     ),
   appeal: (client: BackendClient, target: { sanctionId: number } | { commentId: number }, body: string) =>
-    call(() => client.send("POST", "/v1/me/forum/appeals", { ...target, body }), appeal),
+    call("appeal", () => client.send("POST", "/v1/me/forum/appeals", { ...target, body }), appeal),
   /** Sign-in handshake first (idempotent; creates the backend's own player row once), then the claim. No website copy is kept. */
   claimCallsign: (client: BackendClient, value: string) =>
-    call(async () => {
+    call("claim", async () => {
       await client.send("PUT", "/v1/me", undefined);
       return client.send("POST", "/v1/callsigns/claim", { callsign: value });
     }, callsignClaim),
