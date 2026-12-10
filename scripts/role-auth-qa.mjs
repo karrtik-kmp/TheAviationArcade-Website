@@ -341,7 +341,7 @@ try {
       ]);
       assert.deepEqual(fonts, [true, true]);
       await page
-        .getByRole("button", { name: "Account menu", exact: true })
+        .getByRole("button", { name: /account menu$/i })
         .waitFor();
       await page.screenshot({
         path: `${evidence}/player-prefixed-mobile.png`,
@@ -368,7 +368,7 @@ try {
         "aircraft-identifier",
       );
       await page
-        .getByRole("button", { name: "Account menu", exact: true })
+        .getByRole("button", { name: /account menu$/i })
         .waitFor();
       assert.ok((await account()).user);
       await logout();

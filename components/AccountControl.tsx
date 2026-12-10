@@ -101,7 +101,8 @@ export function AccountControl() {
         ref={triggerRef}
         className="account-trigger"
         type="button"
-        aria-label="Account menu"
+        // Starts with the visible display name (WCAG 2.5.3 Label in Name).
+        aria-label={`${account.user.displayName} account menu`}
         aria-expanded={open}
         aria-controls="account-menu"
         onClick={() => setOpen((value) => !value)}
