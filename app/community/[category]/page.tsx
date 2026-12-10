@@ -35,7 +35,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   return (
     <PublicShell>
       <main id="main">
-        <header className="wrap page-intro">
+        <header className="wrap page-intro forum-intro">
           <nav aria-label="Breadcrumb" className="eyebrow">
             <Link href="/community">Community</Link>
           </nav>

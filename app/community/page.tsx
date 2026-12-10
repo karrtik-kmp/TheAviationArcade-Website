@@ -17,7 +17,7 @@ export default async function CommunityPage() {
   return (
     <PublicShell>
       <main id="main">
-        <header className="wrap page-intro">
+        <header className="wrap page-intro forum-intro">
           <span className="eyebrow">Community</span>
           <h1>Community</h1>
           {result.state === "ok" && !result.data.participationOpen && <p>Comments open soon. You can read every topic now.</p>}

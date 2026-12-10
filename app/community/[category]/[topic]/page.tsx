@@ -89,7 +89,7 @@ export default async function TopicPage({ params, searchParams }: Props) {
     <PublicShell>
       <main id="main">
         <article className="wrap prose forum">
-          <header className="page-intro forum-topic-head">
+          <header className="page-intro forum-intro forum-topic-head">
             <nav aria-label="Breadcrumb" className="eyebrow">
               <Link href="/community">Community</Link>
               {" / "}
