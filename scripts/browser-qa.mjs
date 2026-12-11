@@ -1,11 +1,9 @@
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { signInQaEditor } from "./seed-auth-emulator.mjs";
-const { chromium } = await import(
-  process.env.PLAYWRIGHT_MODULE || "playwright"
-);
+import { launchBrowser } from "./qa-browser.mjs";
 const origin = process.env.QA_ORIGIN || "http://127.0.0.1:5173";
-const browser = await chromium.launch({ channel: "chrome", headless: true });
+const browser = await launchBrowser();
 const context = await browser.newContext({
   viewport: { width: 1440, height: 1000 },
   colorScheme: "light",

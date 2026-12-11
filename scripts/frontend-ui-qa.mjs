@@ -1,16 +1,22 @@
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
-const { chromium, devices } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+import { launchBrowser, devices } from "./qa-browser.mjs";
 const origin = process.env.QA_ORIGIN || 'http://127.0.0.1:5173';
 const output = 'outputs/frontend-ui-qa';
 await mkdir(output, { recursive: true });
-const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const browser = await launchBrowser();
+// Third-party consent and policy scripts stay out, as in firebase-auth-qa: the Usercentrics banner takes focus and
+// adds its own h1, which says nothing about our layout. Its consent flow is checked by hand (docs/TASKS.md T39).
+const thirdParty = /(^|\.)(usercentrics\.eu|termageddon\.com|digitaloceanspaces\.com)$/;
+const blockThirdParty = ctx => ctx.route('**/*', route => thirdParty.test(new URL(route.request().url()).hostname) ? route.abort('blockedbyclient') : route.continue());
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, colorScheme: 'light' });
+await blockThirdParty(context);
 const page = await context.newPage();
 const checks = [], errors = [];
 page.on('pageerror', e => errors.push(e.message));
 page.on('console', message => { if (message.type() === 'error')
-    errors.push(message.text()); });
+    // Blocked third parties, and /api/featured's 503 "unavailable" (no game backend in the local demo profile).
+    if (!/ERR_BLOCKED_BY_CLIENT/.test(message.text()) && !message.location().url.includes('/api/featured')) errors.push(message.text()); });
 async function check(name, run) { await run(); checks.push(name); console.log('PASS ' + name); }
 async function visit(route) { const r = await page.goto(origin + route, { waitUntil: 'domcontentloaded', timeout: 60000 }); assert.equal(r.status(), 200, route); await page.locator('h1').waitFor(); await page.evaluate(() => document.fonts.ready); if (route === '/sign-in')
     await page.waitForFunction(() => { const input = document.querySelector('input[name=email]'); return input && !input.disabled; }, { timeout: 30000 }); await page.locator('a.account-signin, .account-trigger, .account-error, .auth-mode-links').first().waitFor({ timeout: 30000 }).catch(() => { }); }
@@ -64,6 +70,7 @@ try {
     await check('Mobile navigation opens, follows links and closes with Escape', async () => { await page.setViewportSize({ width: 390, height: 844 }); await visit('/'); const menu = page.getByRole('button', { name: 'Open menu', exact: true }); await menu.click(); assert.equal(await page.getByRole('button', { name: 'Close menu', exact: true }).getAttribute('aria-expanded'), 'true'); await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'Open menu', exact: true }).click(); await page.locator('#mobile-nav').getByRole('link', { name: 'App release details' }).click(); await page.getByRole('heading', { name: 'Your Aviation Adventure Is Almost Ready for Takeoff!' }).waitFor(); assert.equal(await page.getByText('Get the App', { exact: true }).count(), 0); });
     await check('Public browsing needs no authentication gate', async () => { await visit('/photo-submission-policy'); assert.ok((await page.locator('main').innerText()).includes('You retain ownership of and copyright in the original photographs')); assert.equal(await context.cookies().then(c => c.filter(x => x.name === '__sites_local_auth').length), 0); });
     await check('Mobile touch navigation, registration and no legacy hosting gate', async () => { const mobile = await browser.newContext({ ...devices['iPhone 13'], colorScheme: 'light' }); try {
+        await blockThirdParty(mobile);
         const phone = await mobile.newPage();
         await phone.goto(origin);
             await phone.getByRole("link", { name: "Sign in", exact: true }).waitFor();

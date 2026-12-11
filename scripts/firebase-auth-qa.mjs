@@ -4,9 +4,7 @@ import { randomUUID } from "node:crypto";
 
 // End-to-end auth regression harness. It is deliberately restricted to local
 // preview + Firebase Auth Emulator hosts; it must never be pointed at prod.
-const { chromium } = await import(
-  process.env.PLAYWRIGHT_MODULE || "playwright"
-);
+import { launchBrowser } from "./qa-browser.mjs";
 const origin = process.env.QA_ORIGIN || "http://127.0.0.1:5173";
 const emulator = process.env.FIREBASE_AUTH_EMULATOR || "http://127.0.0.1:9099";
 const projectId = process.env.FIREBASE_PROJECT_ID || "demo-airplane-games";
@@ -345,7 +343,7 @@ async function main() {
   await createOrUpdateUser(qaUsers.photographerA);
   await createOrUpdateUser(qaUsers.photographerB);
 
-  browser = await chromium.launch({ channel: "chrome", headless: true });
+  browser = await launchBrowser();
   context = await browser.newContext({
     viewport: { width: 1440, height: 1000 },
     colorScheme: "light",
