@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { PublicShell } from "@/components/PublicShell";
 import { SiteLink as Link } from "@/components/SiteLink";
-import { Byline, Licence, PotdImage } from "@/components/PotdParts";
+import { Byline, FeaturedLabel, Licence, PotdImage } from "@/components/PotdParts";
 import { toFeaturedPhoto } from "@/lib/plane-of-the-day";
 import { planeOfTheDayGallery } from "@/lib/plane-of-the-day-server";
 import { localDay } from "@/lib/rules";
@@ -57,6 +57,7 @@ function Detail({ photo }: { photo: ReturnType<typeof toFeaturedPhoto> }) {
       <div className="feature-copy">
         <div className="photo-preview-label">Plane of the Day</div>
         <h1>{photo.title}</h1>
+        <FeaturedLabel photo={photo} />
         {photo.aircraft && <div className="photo-aircraft">{photo.aircraft}</div>}
         <p>{photo.description}</p>
         <Byline photo={photo} />

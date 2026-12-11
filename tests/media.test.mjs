@@ -23,10 +23,22 @@ const list = (text, key, indent = 6) => {
 const keys = (schema) => Object.keys(schema.shape).sort();
 // Property names directly under "properties:" of a schema block (any indent of the first branch).
 const propertyNames = (text) => {
-  const after = text.slice(text.indexOf("properties:"));
+  // Built properties only: planned ones are read by plannedNames.
+  const after = text.slice(text.indexOf("properties:")).split("x-planned-properties:")[0];
   const indent = after.match(/\n( +)\S/)[1].length;
   return [...after.matchAll(new RegExp(String.raw`\n {${indent}}([A-Za-z]+):`, "g"))].map((m) => m[1]);
 };
+// Keys under "x-planned-properties:" (a planned addition the website already accepts, e.g. T47's aircraft text).
+const plannedNames = (text) => {
+  const at = text.indexOf("x-planned-properties:");
+  if (at < 0) return [];
+  const after = text.slice(at);
+  const indent = after.match(/\n( +)\S/)[1].length;
+  const end = after.slice(1).search(new RegExp(String.raw`\n {0,${indent - 1}}\S`));
+  const body = end < 0 ? after : after.slice(0, end + 1);
+  return [...body.matchAll(new RegExp(String.raw`\n {${indent}}([A-Za-z]+):`, "g"))].map((m) => m[1]);
+};
+const aircraftKeys = ["manufacturer", "model", "variant"];
 
 const licence = {
   credit: "A. Pilot",
@@ -82,8 +94,9 @@ test("media schemas list the contract's required keys", () => {
   for (const key of ["licence", "description", "title", "fullName", "instagram", "airport", "publicLink"])
     assert.ok(editBlock.includes(`- required: [${key}]`), key);
   const editKeys = ["airport", "description", "fullName", "instagram", "licence", "note", "publicLink", "revision", "title"];
-  assert.deepEqual(Object.keys(media.mediaEditRequestObject.shape).sort(), editKeys);
+  assert.deepEqual(Object.keys(media.mediaEditRequestObject.shape).sort(), [...editKeys, ...aircraftKeys].sort());
   assert.deepEqual(propertyNames(editBlock).sort(), editKeys);
+  assert.deepEqual(plannedNames(editBlock), aircraftKeys, "0.56.0 plans the aircraft keys on the edit");
   // MediaRightsRequest: v1 alone, or v2 with the submission.
   const rightsBlock = block("MediaRightsRequest");
   assert.deepEqual(list(rightsBlock, "required", 10), keys(media.mediaRightsRequestV1Schema));
@@ -92,7 +105,8 @@ test("media schemas list the contract's required keys", () => {
   assert.ok(rightsBlock.includes("enum: [v1_own, v1_authorised] }") && rightsBlock.includes("enum: [v2_agreement_2026-12-01] }"));
   // MediaSubmission and the item's private submission record.
   assert.deepEqual(list(block("MediaSubmission"), "required"), ["credit", "fullName", "title"]);
-  assert.deepEqual(propertyNames(block("MediaSubmission")).sort(), keys(media.mediaSubmissionObject));
+  assert.deepEqual([...propertyNames(block("MediaSubmission")), ...plannedNames(block("MediaSubmission"))].sort(), keys(media.mediaSubmissionObject));
+  assert.deepEqual(plannedNames(block("MediaSubmission")), aircraftKeys);
   assert.deepEqual(list(block("MediaReview"), "required"), ["decidedAt", "decision", "reason", "version"]);
   assert.deepEqual(Object.keys(media.mediaReviewSchema.shape).sort(), ["decidedAt", "decidedBy", "decision", "reason", "version"]);
   assert.ok(block("MediaReview").includes("decision: { type: string, enum: [changes_requested, declined] }"));
@@ -908,4 +922,29 @@ test("0.41.0 submission fields: airport, and publicName with publicLink together
   assert.ok(!media.mediaSubmissionSchema.safeParse({ ...ok, publicLink: "https://x.org" }).success, "link without name");
   assert.ok(!media.mediaSubmissionSchema.safeParse({ ...ok, airport: "EG" }).success);
   assert.ok(!media.mediaSubmissionSchema.safeParse({ ...ok, publicName: "J", publicLink: "javascript:1" }).success);
+});
+
+test("0.56.0 aircraft text: optional, 1-100 code points once trimmed, one line; sent only when set", async () => {
+  const form = await import("../lib/media-form.ts");
+  const ok = { fullName: "Jane", title: "Threshold", credit: "Jane" };
+  const parse = (extra) => media.mediaSubmissionSchema.safeParse({ ...ok, ...extra }).success;
+  assert.ok(parse({ manufacturer: " Airbus ", model: "A350", variant: null }));
+  assert.ok(parse({ manufacturer: "✈".repeat(100) }), "100 code points");
+  assert.ok(!parse({ manufacturer: "✈".repeat(101) }));
+  assert.ok(!parse({ model: "   " }), "blank is not a value");
+  assert.ok(!parse({ variant: "A\nB" }));
+  assert.ok(!parse({ variant: "\uD800x" }), "lone surrogate");
+  const edit = (extra) => media.mediaEditRequestSchema.safeParse({ revision: 1, ...extra }).success;
+  assert.ok(edit({ manufacturer: null }), "null clears, and is enough for an edit");
+  assert.ok(edit({ model: "737" }));
+  assert.ok(!edit({ model: "" }));
+  assert.ok(media.mediaItemSubmissionSchema.safeParse({ fullName: "J", instagramHandle: null, instagramDisplayConsent: false, manufacturer: "Boeing", model: null, variant: null }).success);
+  // The browser side: blank fields are left out (an older backend refuses the keys), set ones trimmed.
+  const values = { ...ok, instagramHandle: "", instagramDisplayConsent: false, manufacturer: "  Boeing ", model: "", variant: " " };
+  assert.deepEqual(form.submissionOf(values), { ...ok, instagramDisplayConsent: false, manufacturer: "Boeing" });
+  assert.deepEqual(form.submissionErrors({ ...values, model: "x".repeat(101), variant: "a\tb" }), {
+    model: "Model must be 100 characters or fewer.",
+    variant: "Variant must be on one line, with no line breaks or control characters.",
+  });
+  assert.equal(media.decodeSubmissionHeader(form.encodeSubmission({ ...values, model: "747-8" }))?.model, "747-8");
 });

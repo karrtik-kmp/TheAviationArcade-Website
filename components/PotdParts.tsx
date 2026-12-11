@@ -33,13 +33,31 @@ function External({ href, children }: { href: string; children: string }) {
   );
 }
 
-/** Airport, photographer and Instagram, each only when set (Backend 0.41.0 fields). Nothing at all when none is. */
-export function Byline({ photo }: { photo: Pick<FeaturedPhoto, "airport" | "photographer" | "photographerLink" | "instagram"> }) {
+/** Staff's "featured" label (Backend 0.56.0): a star with the word, never colour alone. */
+export function FeaturedLabel({ photo }: { photo: Pick<FeaturedPhoto, "featured"> }) {
+  if (!photo.featured) return null;
+  return (
+    <p className="potd-featured">
+      <span aria-hidden="true">★</span> Featured
+    </p>
+  );
+}
+
+type Facts = "airport" | "photographer" | "photographerLink" | "instagram" | "manufacturer" | "model" | "variant";
+/** Aircraft text, airport, photographer and Instagram, each only when set (Backend 0.41.0 and 0.56.0 fields). Nothing at all when none is. */
+export function Byline({ photo }: { photo: Pick<FeaturedPhoto, Facts> }) {
   const instagram = photo.instagram ? instagramUrl(photo.instagram) : null;
   const who = photo.photographerLink ? photo.photographerLink.name : photo.photographer;
-  if (!photo.airport && !who && !instagram) return null;
+  const aircraft = ([["Manufacturer", photo.manufacturer], ["Model", photo.model], ["Variant", photo.variant]] as const).filter(([, text]) => text);
+  if (!aircraft.length && !photo.airport && !who && !instagram) return null;
   return (
     <dl className="photo-facts">
+      {aircraft.map(([label, text]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{text}</dd>
+        </div>
+      ))}
       {photo.airport && (
         <div>
           <dt>Airport</dt>

@@ -7,7 +7,7 @@
  */
 import { HttpError, respond } from "../errors.ts";
 import { localDay } from "../rules.ts";
-import { TIME_ZONE, toFeaturedPhoto } from "../plane-of-the-day.ts";
+import { TIME_ZONE, splitToday, toFeaturedPhoto } from "../plane-of-the-day.ts";
 import type { FeaturedPhoto, FeaturedResponse } from "../types.ts";
 import { route, type Route, type RouteContext } from "./router.ts";
 import { roleRoutes } from "./role-routes.ts";
@@ -30,7 +30,8 @@ async function submissionsClosed(): Promise<Response> {
 
 /**
  * Today's Plane of the Day and the recent features, from the backend's public read (lib/plane-of-the-day.ts).
- * Keeps the old `{ featured, archive }` shape and adds `day`. `archive` is every feature after the first.
+ * Keeps the old `{ featured, archive }` shape and adds `day`. `featured` is the feature dated `day`, else the
+ * newest (from 0.56.0 the backend's list is in gallery order, not date order); `archive` is the rest in that order.
  * Images load from the CDN link directly; there is no image route on this website any more.
  */
 async function featured(ctx: PublicCtx) {
@@ -46,7 +47,8 @@ async function featured(ctx: PublicCtx) {
   const result = await ctx.planeOfTheDay(zone, day);
   if (result.state !== "ok") throw new HttpError(503, "Plane of the Day is unavailable right now. Please try again later.");
   const photos: FeaturedPhoto[] = result.features.map(toFeaturedPhoto);
-  const body: FeaturedResponse = { day: result.day, featured: photos[0] ?? null, archive: photos.slice(1) };
+  const { top, rest } = splitToday(photos, result.day);
+  const body: FeaturedResponse = { day: result.day, featured: top, archive: rest };
   return respond(body);
 }
 

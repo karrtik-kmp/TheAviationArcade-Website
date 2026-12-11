@@ -9,9 +9,10 @@
  * matters for a stale copy, where a link past it is served as no image, never a dead one. The last good copy is
  * served for up to a day when the backend fails, times out or answers 429 (Retry-After honoured, up to 10 min).
  * A body that doesn't match the contract counts as a failure.
- * Accepts the 0.33.0 feature shape and the 0.41.0 one (`airport`, `photographerLink`; `photographer` = the
- * photographer's own public name; `instagram` only under display consent). On the old shape `photographer` is
- * staff text and `instagram` isn't consent-gated, so both are dropped. Drop the old shape once every backend is 0.41.0.
+ * Accepts the 0.33.0 feature shape, the 0.41.0 one (`airport`, `photographerLink`; `photographer` = the
+ * photographer's own public name; `instagram` only under display consent) and the 0.56.0 one (T47: `manufacturer`, `model`,
+ * `variant`, `featured`; the list is then in gallery order, so "today" is picked by date: `splitToday`). On the old shape
+ * `photographer` is staff text and `instagram` isn't consent-gated, so both are dropped. Drop the old shape once every backend is 0.41.0.
  * Relative imports only (unit-tested with node --test).
  */
 import type { FeaturedPhoto } from "./types.ts";
@@ -46,6 +47,12 @@ export type PotdFeature = {
   photographerLink: { name: string; url: string } | null;
   /** `@handle`, present only under the photographer's display consent (0.41.0); "" otherwise. */
   instagram: string;
+  /** The effective aircraft text (0.56.0); null when none or on an older backend. */
+  manufacturer: string | null;
+  model: string | null;
+  variant: string | null;
+  /** Staff's "featured" label (0.56.0); false on an older backend. */
+  featured: boolean;
 };
 export type PlaneOfTheDay = { day: string; features: PotdFeature[] };
 
@@ -135,6 +142,10 @@ function parseImage(value: unknown): PotdImage | null {
 
 const OLD_FEATURE_KEYS = ["id", "date", "title", "aircraft", "photographer", "instagram", "description", "image"];
 const FEATURE_KEYS = [...OLD_FEATURE_KEYS, "airport", "photographerLink"];
+const T47_FEATURE_KEYS = [...FEATURE_KEYS, "manufacturer", "model", "variant", "featured"];
+/** openapi `AircraftText` as served: null, or 1-100 code points. */
+const isAircraftText = (value: unknown): value is string | null =>
+  value === null || (typeof value === "string" && [...value].length >= 1 && [...value].length <= 100);
 const AIRPORT = /^[A-Z]{3,4}$/;
 const INSTAGRAM = /^@[A-Za-z0-9._]{1,30}$/;
 
@@ -150,7 +161,8 @@ function parseLink(value: unknown): { name: string; url: string } | null | undef
 
 function parseFeature(value: unknown): PotdFeature | null {
   if (!isObject(value)) return null;
-  const current = exactKeys(value, FEATURE_KEYS);
+  const t47 = exactKeys(value, T47_FEATURE_KEYS);
+  const current = t47 || exactKeys(value, FEATURE_KEYS);
   if (!current && !exactKeys(value, OLD_FEATURE_KEYS)) return null;
   const { id, date, title, aircraft, photographer, instagram, description } = value;
   if (typeof id !== "string" || !FEATURE_ID.test(id) || !isDay(date)) return null;
@@ -158,7 +170,20 @@ function parseFeature(value: unknown): PotdFeature | null {
     if (typeof field !== "string") return null;
   const image = parseImage(value.image);
   if (!image) return null;
-  const base = { id, date, title: title as string, aircraft: aircraft as string, description: description as string, image };
+  const { manufacturer = null, model = null, variant = null, featured = false } = value;
+  if (!isAircraftText(manufacturer) || !isAircraftText(model) || !isAircraftText(variant) || typeof featured !== "boolean") return null;
+  const base = {
+    id,
+    date,
+    title: title as string,
+    aircraft: aircraft as string,
+    description: description as string,
+    image,
+    manufacturer,
+    model,
+    variant,
+    featured,
+  };
   // Before 0.41.0 `photographer` was staff text and `instagram` wasn't consent-gated: neither leaves this module.
   if (!current) return { ...base, airport: null, photographer: "", photographerLink: null, instagram: "" };
   const { airport } = value;
@@ -251,7 +276,7 @@ export function buildArchiveSearch(input: ArchiveSearchInput): ArchiveSearch {
 
 /** The shape `/api/featured` and the gallery pages render. */
 export function toFeaturedPhoto(f: PotdFeature): FeaturedPhoto {
-  const { id, date, title, aircraft, description, image, airport, photographer, photographerLink, instagram } = f;
+  const { id, date, title, aircraft, description, image, airport, photographer, photographerLink, instagram, manufacturer, model, variant, featured } = f;
   return {
     id,
     date,
@@ -270,7 +295,21 @@ export function toFeaturedPhoto(f: PotdFeature): FeaturedPhoto {
     photographer,
     photographerLink,
     instagram,
+    manufacturer,
+    model,
+    variant,
+    featured,
   };
+}
+
+/**
+ * Today's feature and the rest, in the backend's order. From 0.56.0 the list is in gallery order, so the
+ * top one is the feature dated `day`, else the newest one (the first of equal dates); never just `features[0]`.
+ */
+export function splitToday<T extends { date: string }>(features: T[], day: string): { top: T | null; rest: T[] } {
+  let top: T | null = features.find((f) => f.date === day) ?? null;
+  for (const f of features) if (!top || f.date > top.date) top = f;
+  return { top, rest: features.filter((f) => f !== top) };
 }
 
 export type GalleryResult<T> = { state: "ok"; value: T } | { state: "not_found" } | { state: "unavailable" };

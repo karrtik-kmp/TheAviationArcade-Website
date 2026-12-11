@@ -79,6 +79,18 @@ const controlOrLoneSurrogate = /[\u0000-\u001f\u007f-\u009f]|[\uD800-\uDFFF]/u;
 const submittedText200 = z
   .string()
   .refine((raw) => !controlOrLoneSurrogate.test(raw) && codePoints(raw.trim()) >= 1 && codePoints(raw.trim()) <= 200);
+/** openapi `AircraftText` (0.56.0, T47): as submitted, 1-100 code points once trimmed, single line; null means none. */
+const submittedAircraft = z
+  .string()
+  .refine((raw) => !controlOrLoneSurrogate.test(raw) && codePoints(raw.trim()) >= 1 && codePoints(raw.trim()) <= 100)
+  .nullable()
+  .optional();
+/** As stored (`MediaItem.submission`): optional until every backend is 0.56.0. */
+const storedAircraft = z
+  .string()
+  .refine((text) => codePoints(text) >= 1 && codePoints(text) <= 100)
+  .nullable()
+  .optional();
 // The Instagram handle rule lives in the zod-free browser module, like the description rule.
 export { instagramHandlePattern, normaliseInstagramHandle };
 const submittedHandle = z
@@ -139,6 +151,10 @@ export const mediaSubmissionObject = z
     airport: z.string().regex(/^\s*[A-Za-z]{3,4}\s*$/).nullable().optional(),
     publicName: z.string().min(1).max(100).nullable().optional(),
     publicLink: z.string().max(2048).regex(/^https?:\/\/\S+$/).nullable().optional(),
+    // 0.56.0 (T47), all optional.
+    manufacturer: submittedAircraft,
+    model: submittedAircraft,
+    variant: submittedAircraft,
   })
   .strict();
 export const mediaSubmissionSchema = mediaSubmissionObject
@@ -187,6 +203,9 @@ export const mediaItemSubmissionSchema = z
     airport: z.string().regex(/^[A-Z]{3,4}$/).nullable().optional(),
     publicName: z.string().min(1).max(100).nullable().optional(),
     publicLink: z.string().max(2048).regex(/^https?:\/\/\S+$/).nullable().optional(),
+    manufacturer: storedAircraft,
+    model: storedAircraft,
+    variant: storedAircraft,
   })
   .strict();
 export type MediaItemSubmission = z.infer<typeof mediaItemSubmissionSchema>;
@@ -339,11 +358,15 @@ export const mediaEditRequestObject = z
       .strict()
       .nullable()
       .optional(),
+    // 0.56.0 (T47): absent keeps, null clears; owner only.
+    manufacturer: submittedAircraft,
+    model: submittedAircraft,
+    variant: submittedAircraft,
     note: z.string().min(1).max(500).optional(),
   })
   .strict();
-const editKeys = ["licence", "description", "title", "fullName", "instagram", "airport", "publicLink"] as const;
-/** openapi `MediaEditRequest`: at least one of `licence`, `description`, `title`, `fullName`, `instagram`, `airport`, `publicLink`. */
+const editKeys = ["licence", "description", "title", "fullName", "instagram", "airport", "publicLink", "manufacturer", "model", "variant"] as const;
+/** openapi `MediaEditRequest`: at least one of the `editKeys`. */
 export const mediaEditRequestSchema = mediaEditRequestObject.refine(
   (body) => editKeys.some((key) => body[key] !== undefined),
   { message: `one of ${editKeys.join(", ")} is required` },

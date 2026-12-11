@@ -1,6 +1,6 @@
 import { PublicShell } from "@/components/PublicShell";
 import { SiteLink as Link } from "@/components/SiteLink";
-import { Byline, Licence, PotdImage } from "@/components/PotdParts";
+import { Byline, FeaturedLabel, Licence, PotdImage } from "@/components/PotdParts";
 import { buildArchiveSearch, toFeaturedPhoto } from "@/lib/plane-of-the-day";
 import { planeOfTheDayGallery } from "@/lib/plane-of-the-day-server";
 import { localDay } from "@/lib/rules";
@@ -105,6 +105,7 @@ export default async function PotdArchivePage({ searchParams }: Props) {
                         <h3>
                           <Link href={`/plane-of-the-day/${p.id}`}>{p.title}</Link>
                         </h3>
+                        <FeaturedLabel photo={p} />
                         {p.aircraft && <p>{p.aircraft}</p>}
                         <p>{p.date}</p>
                         <Byline photo={p} />

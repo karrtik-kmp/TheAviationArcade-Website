@@ -97,7 +97,13 @@ export type SubmissionValues = {
   airport?: string;
   publicName?: string;
   publicLink?: string;
+  /** Backend 0.56.0 (T47), optional aircraft text; shown publicly with the photo if it is featured. */
+  manufacturer?: string;
+  model?: string;
+  variant?: string;
 };
+export const aircraftFields = ["manufacturer", "model", "variant"] as const;
+export type AircraftField = (typeof aircraftFields)[number];
 export type SubmissionField =
   | "fullName"
   | "title"
@@ -106,7 +112,8 @@ export type SubmissionField =
   | "instagramDisplayConsent"
   | "airport"
   | "publicName"
-  | "publicLink";
+  | "publicLink"
+  | AircraftField;
 const submissionLabels = { fullName: "Full name", title: "Photo title", credit: "Photographer credit" } as const;
 const lineControl = /[\u0000-\u001f\u007f-\u009f]/;
 
@@ -134,6 +141,27 @@ export function normaliseAirport(raw: string | null | undefined): string | null 
 export function airportError(raw: string): string | undefined {
   const code = normaliseAirport(raw);
   return code !== null && !/^[A-Z]{3,4}$/.test(code) ? "An airport code is 3 or 4 letters, such as LAX or KJFK." : undefined;
+}
+const aircraftLabels: Record<AircraftField, string> = { manufacturer: "Manufacturer", model: "Model", variant: "Variant" };
+/** openapi `AircraftText` (0.56.0): trimmed, empty means none, else 1-100 code points with no control characters or lone surrogates. */
+export function normaliseAircraft(raw: string | null | undefined): string | null {
+  const text = (raw ?? "").trim();
+  return text === "" ? null : text;
+}
+export function aircraftError(field: AircraftField, raw: string): string | undefined {
+  const text = normaliseAircraft(raw);
+  if (text === null) return undefined;
+  if (/[\p{Cc}\p{Cs}]/u.test(text)) return `${aircraftLabels[field]} must be on one line, with no line breaks or control characters.`;
+  if ([...text].length > 100) return `${aircraftLabels[field]} must be 100 characters or fewer.`;
+  return undefined;
+}
+export function aircraftErrors(values: Partial<Record<AircraftField, string>>): Partial<Record<AircraftField, string>> {
+  const errors: Partial<Record<AircraftField, string>> = {};
+  for (const field of aircraftFields) {
+    const message = aircraftError(field, values[field] ?? "");
+    if (message) errors[field] = message;
+  }
+  return errors;
 }
 /** openapi `publicName` (1-100) and `publicLink` (http or https, no spaces, up to 2048): both or neither. */
 export function publicLinkErrors(name: string, link: string): Partial<Record<"publicName" | "publicLink", string>> {
@@ -172,6 +200,7 @@ export function submissionErrors(values: SubmissionValues): Partial<Record<Submi
     ...errors,
     ...instagramErrors(values.instagramHandle, values.instagramDisplayConsent),
     ...publicLinkErrors(values.publicName ?? "", values.publicLink ?? ""),
+    ...aircraftErrors(values),
   };
 }
 /** The submission as the backend takes it: trimmed, the handle normalised (omitted when none). */
@@ -188,6 +217,11 @@ export function submissionOf(values: SubmissionValues) {
     instagramDisplayConsent: handle !== null && values.instagramDisplayConsent,
     ...(airport === null ? {} : { airport }),
     ...(publicName && publicLink ? { publicName, publicLink } : {}),
+    // Sent only when set: the whole submission is replaced (an absent key clears it), and a backend before 0.56.0 refuses the keys.
+    ...Object.fromEntries(aircraftFields.flatMap((field) => {
+      const text = normaliseAircraft(values[field]);
+      return text === null ? [] : [[field, text]];
+    })),
   };
 }
 /** `X-Submission`: base64url (no padding) of the UTF-8 JSON submission. */

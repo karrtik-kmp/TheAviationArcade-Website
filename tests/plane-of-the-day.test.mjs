@@ -10,6 +10,8 @@ import {
   parsePlaneOfTheDayArchive,
   POTD_FRESH_MS,
   POTD_STALE_MS,
+  splitToday,
+  toFeaturedPhoto,
 } from "../lib/plane-of-the-day.ts";
 import { dispatch } from "../lib/request/router.ts";
 import { routes } from "../lib/request/routes.ts";
@@ -96,8 +98,10 @@ const current = (overrides = {}) =>
 test("parse accepts the 0.41.0 shape and keeps the photographer's public fields", () => {
   const [f] = parsePlaneOfTheDay(body([current()])).features;
   assert.deepEqual(Object.keys(f).sort(), [
-    "aircraft", "airport", "date", "description", "id", "image", "instagram", "photographer", "photographerLink", "title",
+    "aircraft", "airport", "date", "description", "featured", "id", "image", "instagram", "manufacturer", "model", "photographer",
+    "photographerLink", "title", "variant",
   ]);
+  assert.deepEqual([f.manufacturer, f.model, f.variant, f.featured], [null, null, null, false], "before 0.56.0: none, not featured");
   assert.equal(f.airport, "EGLL");
   assert.equal(f.photographer, "Jane Spotter");
   assert.deepEqual(f.photographerLink, { name: "Jane Spotter", url: "https://example.org/jane" });
@@ -119,6 +123,39 @@ test("parse refuses a 0.41.0 feature off the contract", () => {
     assert.equal(parsePlaneOfTheDay(body([current(bad)])), null, JSON.stringify(bad));
   const { photographerLink, ...partial } = current();
   assert.equal(parsePlaneOfTheDay(body([partial])), null, "airport without photographerLink is neither shape");
+});
+
+const t47 = (overrides = {}) => current({ manufacturer: "Boeing", model: "757", variant: "757-200", featured: true, ...overrides });
+
+test("parse accepts the 0.56.0 shape: effective aircraft text and the featured label", () => {
+  const [f] = parsePlaneOfTheDay(body([t47()])).features;
+  assert.deepEqual([f.manufacturer, f.model, f.variant, f.featured], ["Boeing", "757", "757-200", true]);
+  assert.deepEqual(toFeaturedPhoto(f).manufacturer, "Boeing");
+  const [g] = parsePlaneOfTheDay(body([t47({ manufacturer: null, model: null, variant: null, featured: false })])).features;
+  assert.deepEqual([g.manufacturer, g.model, g.variant, g.featured], [null, null, null, false]);
+  assert.equal(parsePlaneOfTheDayArchive(archiveBody([t47()])).features[0].featured, true, "the archive carries them too");
+  for (const bad of [{ manufacturer: "" }, { model: "x".repeat(101) }, { variant: 7 }, { featured: "yes" }, { featured: null }])
+    assert.equal(parsePlaneOfTheDay(body([t47(bad)])), null, JSON.stringify(bad));
+  const { featured, ...partial } = t47();
+  assert.equal(parsePlaneOfTheDay(body([partial])), null, "aircraft text without featured is no shape");
+  assert.equal(parsePlaneOfTheDay(body([{ ...t47(), galleryOrder: 1 }])), null, "galleryOrder is never public");
+});
+
+test("today is picked by date, not by position: the backend's list is in gallery order from 0.56.0", () => {
+  const a = { id: "a", date: "2026-11-20" }, b = { id: "b", date: "2026-11-27" }, c = { id: "c", date: "2026-11-25" };
+  assert.deepEqual(splitToday([a, b, c], "2026-11-27"), { top: b, rest: [a, c] }, "the rest keep the backend order");
+  assert.deepEqual(splitToday([a, c], "2026-11-27"), { top: c, rest: [a] }, "no feature today: the newest");
+  const c2 = { id: "c2", date: "2026-11-25" };
+  assert.equal(splitToday([a, c, c2], "2026-11-27").top, c, "equal dates: the first in gallery order");
+  assert.deepEqual(splitToday([], "2026-11-27"), { top: null, rest: [] });
+});
+
+test("/api/featured picks today's feature even when gallery order puts it later", async () => {
+  const parsed = parsePlaneOfTheDay(body([t47({ id: "ed-3", date: "2026-11-20" }), t47({ id: "ed-12" }), t47({ id: "ed-4", date: "2026-11-24", featured: false })]));
+  const res = await featuredRoute({ state: "ok", ...parsed }).call();
+  assert.equal(res.body.featured.id, "ed-12");
+  assert.deepEqual(res.body.archive.map((p) => [p.id, p.featured]), [["ed-3", true], ["ed-4", false]]);
+  assert.equal(res.body.featured.variant, "757-200");
 });
 
 test("parse accepts an empty list", () => {
@@ -369,6 +406,10 @@ test("/api/featured keeps { featured, archive }, adds day, and carries only the 
     photographer: "",
     photographerLink: null,
     instagram: "",
+    manufacturer: null,
+    model: null,
+    variant: null,
+    featured: false,
   });
   assert.deepEqual(res.body.archive.map((p) => [p.id, p.imageUrl]), [["ed-11", null]], "the archive skips the feature");
   const text = JSON.stringify(res.body);

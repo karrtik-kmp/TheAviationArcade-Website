@@ -93,6 +93,11 @@ export type FeaturedPhoto = {
   photographer: string;
   photographerLink: { name: string; url: string } | null;
   instagram: string;
+  /** From Backend 0.56.0 (T47); null / false on an older one. Shown only when set. */
+  manufacturer: string | null;
+  model: string | null;
+  variant: string | null;
+  featured: boolean;
 };
 /** `/api/featured`: the viewer's day, the newest feature and the rest of the recent features. */
 export type FeaturedResponse = { day: string; featured: FeaturedPhoto | null; archive: FeaturedPhoto[] };

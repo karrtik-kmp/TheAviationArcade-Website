@@ -18,6 +18,10 @@ import {
   hasV1Statement,
   instagramErrors,
   airportError,
+  aircraftErrors,
+  aircraftFields,
+  normaliseAircraft,
+  type AircraftField,
   normaliseAirport,
   publicLinkErrors,
   normaliseInstagramHandle,
@@ -269,6 +273,9 @@ const uploadFieldOrder = [
   "instagramHandle",
   "instagramDisplayConsent",
   "title",
+  "manufacturer",
+  "model",
+  "variant",
   "airport",
   "publicName",
   "publicLink",
@@ -277,17 +284,20 @@ const uploadFieldOrder = [
   "confirm",
 ] as const;
 
-type PublicField = "airport" | "publicName" | "publicLink";
+type PublicField = AircraftField | "airport" | "publicName" | "publicLink";
 type PublicValues = Record<PublicField, string>;
-/** Backend 0.41.0 values stored on an item (absent on an older backend, then empty). */
+/** Backend 0.41.0 and 0.56.0 values stored on an item (absent on an older backend, then empty). */
 function publicOf(item: MediaItem | null): PublicValues {
   return {
+    manufacturer: item?.submission?.manufacturer ?? "",
+    model: item?.submission?.model ?? "",
+    variant: item?.submission?.variant ?? "",
     airport: item?.submission?.airport ?? "",
     publicName: item?.submission?.publicName ?? "",
     publicLink: item?.submission?.publicLink ?? "",
   };
 }
-/** The optional airport code and public name-link, shown publicly with the photo if it is featured. */
+/** The optional aircraft text, airport code and public name-link, shown publicly with the photo if it is featured. */
 function PublicFields({
   idPrefix,
   values,
@@ -330,6 +340,9 @@ function PublicFields({
   );
   return (
     <div className="form-grid media-submission">
+      {field("manufacturer", "Manufacturer (optional)", "For example Boeing. Shown publicly with the photo if it is featured.", { autoComplete: "off", maxLength: 200 })}
+      {field("model", "Model (optional)", "For example 747. Shown publicly with the photo if it is featured.", { autoComplete: "off", maxLength: 200 })}
+      {field("variant", "Variant (optional)", "For example 747-8F. Shown publicly with the photo if it is featured.", { autoComplete: "off", maxLength: 200 })}
       {field("airport", "Airport code (optional)", "Shown publicly with the photo if it is featured.", { autoComplete: "off", maxLength: 16 })}
       {field("publicName", "Public name (optional)", "Shown publicly with the photo if it is featured. Give a name and a link, or neither.", {
         autoComplete: "off",
@@ -549,7 +562,14 @@ function UploadForm({
       />
       <PublicFields
         idPrefix={idPrefix}
-        values={{ airport: values.airport ?? "", publicName: values.publicName ?? "", publicLink: values.publicLink ?? "" }}
+        values={{
+          manufacturer: values.manufacturer ?? "",
+          model: values.model ?? "",
+          variant: values.variant ?? "",
+          airport: values.airport ?? "",
+          publicName: values.publicName ?? "",
+          publicLink: values.publicLink ?? "",
+        }}
         errors={errors}
         disabled={sending}
         onChange={(name, value) => {
@@ -658,6 +678,9 @@ function privateDiff(item: MediaItem, values: PrivateValues) {
     instagram?: { handle: string | null; displayConsent: boolean };
     airport?: string | null;
     publicLink?: { name: string; url: string } | null;
+    manufacturer?: string | null;
+    model?: string | null;
+    variant?: string | null;
   } = {};
   const name = values.fullName.trim() || null;
   if (name !== (stored.fullName || null)) body.fullName = name;
@@ -670,6 +693,11 @@ function privateDiff(item: MediaItem, values: PrivateValues) {
   const linkName = values.publicName.trim();
   const linkUrl = values.publicLink.trim();
   if (linkName !== stored.publicName || linkUrl !== stored.publicLink) body.publicLink = linkName && linkUrl ? { name: linkName, url: linkUrl } : null;
+  // The edit keeps an absent key, so only a changed one is sent (an older backend refuses them).
+  for (const field of aircraftFields) {
+    const next = normaliseAircraft(values[field]);
+    if (next !== normaliseAircraft(stored[field])) body[field] = next;
+  }
   return Object.keys(body).length ? body : null;
 }
 
@@ -709,7 +737,7 @@ function PhotoDetail({
   const agreeProblemRef = useRef<HTMLDivElement>(null);
   const agreeButtonRef = useRef<HTMLButtonElement>(null);
   // Private details (full name, Instagram).
-  const [privateValues, setPrivateValues] = useState<PrivateValues>({ fullName: "", instagramHandle: "", instagramDisplayConsent: false, airport: "", publicName: "", publicLink: "" });
+  const [privateValues, setPrivateValues] = useState<PrivateValues>({ fullName: "", instagramHandle: "", instagramDisplayConsent: false, ...publicOf(null) });
   const [privateErrors, setPrivateErrors] = useState<Partial<Record<"fullName" | "instagramHandle" | "instagramDisplayConsent" | PublicField, string>>>({});
   const [privateSaving, setPrivateSaving] = useState(false);
   const [privateProblem, setPrivateProblem] = useState("");
@@ -932,9 +960,9 @@ function PhotoDetail({
     }
     const airport = airportError(privateValues.airport);
     if (airport) found.airport = airport;
-    Object.assign(found, publicLinkErrors(privateValues.publicName, privateValues.publicLink));
+    Object.assign(found, publicLinkErrors(privateValues.publicName, privateValues.publicLink), aircraftErrors(privateValues));
     setPrivateErrors(found);
-    const first = (["fullName", "instagramHandle", "instagramDisplayConsent", "airport", "publicName", "publicLink"] as const).find((f) => found[f]);
+    const first = (["fullName", "instagramHandle", "instagramDisplayConsent", ...aircraftFields, "airport", "publicName", "publicLink"] as const).find((f) => found[f]);
     if (first) return void requestAnimationFrame(() => document.getElementById(`${uid}-private-${first}`)?.focus());
     void savePrivate(privateDiff(item, privateValues), "Your details were saved.");
   }

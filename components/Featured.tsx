@@ -4,7 +4,7 @@ import { SiteLink as Link } from "@/components/SiteLink";
 import { Airplane, ArrowUpRight } from "@phosphor-icons/react";
 import type { FeaturedPhoto, FeaturedResponse } from "@/lib/types";
 import { sitePath } from "@/lib/paths";
-import { Byline, Licence } from "@/components/PotdParts";
+import { Byline, FeaturedLabel, Licence } from "@/components/PotdParts";
 
 /**
  * Plane of the Day from `/api/featured` (the backend's public read, cached on this server). Four states: loading,
@@ -88,6 +88,7 @@ export function Featured({ compact = false }: { compact?: boolean }) {
           {photo ? (
             <>
               <h2>{today ? "Today's Featured Aircraft" : "Recently Featured Aircraft"}</h2>
+              <FeaturedLabel photo={photo} />
               {photo.aircraft && <div className="photo-aircraft">{photo.aircraft}</div>}
               <div className="photo-title">{photo.title}</div>
               <p>{photo.description}</p>
@@ -131,6 +132,7 @@ export function Featured({ compact = false }: { compact?: boolean }) {
                   <article key={p.id}>
                     <Photo photo={p} />
                     <h3>{p.title}</h3>
+                    <FeaturedLabel photo={p} />
                     {p.credit && <p>{p.credit}</p>}
                     <p>{p.date}</p>
                     <Byline photo={p} />
