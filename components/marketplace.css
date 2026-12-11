@@ -202,3 +202,22 @@
   border-top: 1px solid var(--line);
   color: var(--muted);
 }
+.mkt-photo {
+  margin: 0;
+  max-width: 450px;
+}
+.mkt-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 268px;
+  object-fit: contain;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel, transparent);
+}
+.mkt-photo figcaption {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--muted);
+}

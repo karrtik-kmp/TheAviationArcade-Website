@@ -4,7 +4,11 @@
  * createMarketplaceReader; lib/marketplace-server.ts wires it to GAME_API_BASE_URL. Relative imports only
  * (unit-tested with node --test).
  */
+import { imageRefSchema, mediaIdPattern } from "./request/media.ts";
 import { publicReadHeaders } from "./visitor-ip.ts";
+
+/** A published photo shown in place of the Bookshop widget (AD-MKT-04): a signed https link and its frozen credit. */
+export type ProductImage = { url: string; width: number; height: number; credit: string | null };
 
 export type MarketplaceProduct = {
   slug: string;
@@ -18,6 +22,10 @@ export type MarketplaceProduct = {
   bookshop: { affiliateId: string; isbn: string } | null;
   description: string;
   featured: boolean;
+  /** The Admin's override (API 0.38.0); the backend sends it only while that photo is published. */
+  imageMediaId: string | null;
+  /** That photo, resolved through `GET /v1/public/media`; null when there is none or it can't be read now. */
+  image: ProductImage | null;
 };
 
 export type MarketplaceCategory = {
@@ -73,6 +81,8 @@ export function parseProduct(v: unknown): MarketplaceProduct | null {
     bookshop,
     description: v.description,
     featured: v.featured === true,
+    imageMediaId: typeof v.imageMediaId === "string" && mediaIdPattern.test(v.imageMediaId) ? v.imageMediaId : null,
+    image: null,
   };
 }
 
@@ -166,6 +176,53 @@ export function createMarketplaceReader(deps: MarketplaceDeps) {
     return entry && now() - entry.okAt < MARKETPLACE_STALE_MS ? ((entry.value as T | null) ?? null) : null;
   }
 
+  /**
+   * Published photos by media id (`GET /v1/public/media`). The website's server shares one per-IP budget, so each
+   * ImageRef is kept until an hour before its signed link expires and asked for in batches of up to 50; an id the
+   * backend leaves out (not published) is remembered for 60 s. On failure the cached refs are served until they expire.
+   */
+  const photos = new Map<string, { image: ProductImage | null; checkAt: number; expiresAt: number }>();
+  async function withImages(products: MarketplaceProduct[]): Promise<MarketplaceProduct[]> {
+    const base = deps.baseUrl();
+    const ids = [...new Set(products.map((p) => p.imageMediaId).filter((id): id is string => !!id))];
+    const due = ids.filter((id) => now() >= (photos.get(id)?.checkAt ?? 0)).slice(0, 50);
+    if (base && due.length) {
+      try {
+        const response = await (deps.fetch ?? fetch)(`${base.replace(/\/+$/, "")}/v1/public/media?ids=${due.join(",")}`, {
+          headers: publicReadHeaders(await deps.clientIp?.()),
+          redirect: "manual",
+          signal: AbortSignal.timeout(TIMEOUT_MS),
+        });
+        const body: unknown = response.status === 200 ? await response.json().catch(() => null) : null;
+        const list = isObject(body) && Array.isArray(body.images) ? body.images : null;
+        if (list) {
+          const signed = new Set<string>();
+          for (const item of list) {
+            const ref = imageRefSchema.safeParse(item);
+            if (!ref.success || !ref.data.url || !ref.data.expiresAt || !due.includes(ref.data.mediaId)) continue;
+            const { mediaId, url, width, height, licence } = ref.data;
+            const until = Date.parse(ref.data.expiresAt);
+            if (!(until > now())) continue;
+            signed.add(mediaId);
+            photos.set(mediaId, { image: { url, width, height, credit: licence.credit ?? null }, checkAt: until - 60 * 60 * 1000, expiresAt: until });
+          }
+          // Not published, or no signed link (no CDN): show the Bookshop widget and ask again in a minute.
+          for (const id of due)
+            if (!signed.has(id)) photos.set(id, { image: null, checkAt: now() + MARKETPLACE_FRESH_MS, expiresAt: Infinity });
+        }
+      } catch {
+        // keep serving the cached refs
+      }
+      // shortcut: the map only grows by published photos staff attach, a few hundred at most; prune if that changes.
+    }
+    const shown = (id: string | null) => {
+      const entry = id ? photos.get(id) : undefined;
+      return entry?.image && now() < entry.expiresAt ? entry.image : null;
+    };
+    return products.map((p) => ({ ...p, image: shown(p.imageMediaId) }));
+  }
+  const pageWithImages = async (page: ProductPage) => ({ ...page, products: await withImages(page.products) });
+
   return {
     categories: async (): Promise<MarketplaceCategory[]> => (await read("categories", parseCategories)) ?? [],
     page: async (category: string, subcategory: string, page: number): Promise<ProductPage> => {
@@ -173,10 +230,13 @@ export function createMarketplaceReader(deps: MarketplaceDeps) {
       const empty = { products: [], page: current, pageSize: PAGE_SIZE, total: 0 };
       if (!SLUG.test(category) || !SLUG.test(subcategory)) return empty;
       const query = new URLSearchParams({ category, subcategory, page: String(current), pageSize: String(PAGE_SIZE) });
-      return (await read(`products?${query}`, parsePage)) ?? empty;
+      const result = await read(`products?${query}`, parsePage);
+      return result ? pageWithImages(result) : empty;
     },
-    product: async (slug: string): Promise<MarketplaceProduct | null> =>
-      SLUG.test(slug) && slug.length <= 100 ? read(`products/${slug}`, parseProduct) : null,
+    product: async (slug: string): Promise<MarketplaceProduct | null> => {
+      const product = SLUG.test(slug) && slug.length <= 100 ? await read(`products/${slug}`, parseProduct) : null;
+      return product && (await withImages([product]))[0];
+    },
     /**
      * Search (API 0.39.0): every word of `q` must appear in the title, author or description, server side.
      * `within` is "", "<category>" or "<category>/<subcategory>"; anything else searches everything.
@@ -195,7 +255,8 @@ export function createMarketplaceReader(deps: MarketplaceDeps) {
         if (subcategory && SLUG.test(subcategory)) query.set("subcategory", subcategory);
       }
       if (!query.has("q") && !query.has("category")) return empty;
-      return (await read(`products?${query}`, parsePage)) ?? empty;
+      const result = await read(`products?${query}`, parsePage);
+      return result ? pageWithImages(result) : empty;
     },
   };
 }

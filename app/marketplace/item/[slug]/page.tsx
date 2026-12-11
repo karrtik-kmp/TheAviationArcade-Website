@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { AffiliateDisclosure, BookshopFrame, MarketplaceCrumbs } from "@/components/Marketplace";
+import { AffiliateDisclosure, MarketplaceCrumbs, ProductVisual } from "@/components/Marketplace";
 import { PublicShell } from "@/components/PublicShell";
 import { paragraphs, safeOutbound } from "@/lib/marketplace";
 import { getMarketplaceProduct } from "@/lib/marketplace-server";
@@ -41,7 +41,7 @@ export default async function MarketplaceItem({ params }: Props) {
         </header>
         <div className="wrap mkt-product">
           <div>
-            <BookshopFrame product={product} />
+            <ProductVisual product={product} alt={`Photo for ${product.title}`} />
             {href && (
               <a className="btn" href={href} rel="sponsored noopener" target="_blank">
                 Check it out<span className="mkt-sr"> (opens Bookshop.org in a new tab)</span>

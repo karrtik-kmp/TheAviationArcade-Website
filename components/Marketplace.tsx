@@ -6,6 +6,21 @@ import "@/components/marketplace.css";
 
 export { BookshopFrame } from "@/components/BookshopFrame";
 
+/**
+ * The product's picture: the published photo staff chose (AD-MKT-04) with its credit, or else Bookshop's widget.
+ * `alt` is empty on cards, where the title follows as a link; the product page names the photo.
+ */
+export function ProductVisual({ product, alt = "" }: { product: MarketplaceProduct; alt?: string }) {
+  const image = product.image;
+  if (!image) return <BookshopFrame product={product} />;
+  return (
+    <figure className="mkt-photo">
+      <img src={image.url} alt={alt} width={image.width} height={image.height} loading="lazy" decoding="async" />
+      {image.credit && <figcaption>Photo: {image.credit}</figcaption>}
+    </figure>
+  );
+}
+
 export function AffiliateDisclosure() {
   return <p className="affiliate-disclosure">{AFFILIATE_DISCLOSURE}</p>;
 }
@@ -85,7 +100,7 @@ export function MarketplaceGrid({ products, titleTag: Title = "h2" }: { products
     <ul className="mkt-grid">
       {products.map((product) => (
         <li key={product.slug} className="mkt-card">
-          <BookshopFrame product={product} />
+          <ProductVisual product={product} />
           <Title>
             <Link href={`/marketplace/item/${product.slug}`}>{product.title}</Link>
           </Title>

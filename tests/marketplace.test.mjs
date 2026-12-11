@@ -170,3 +170,61 @@ test("public reads forward the visitor IP from X-Real-IP, never the visitor's ow
   await anonymous.categories();
   assert.equal(seen[1]["X-Forwarded-For"], undefined);
 });
+
+const HOUR = 60 * 60 * 1000;
+const photoRef = (mediaId, expiresAt, url = `https://cdn.test/${mediaId}.jpg?sig=x`) => ({
+  mediaId,
+  version: 1,
+  sha256: "a".repeat(64),
+  url,
+  expiresAt,
+  reason: null,
+  contentType: "image/jpeg",
+  width: 800,
+  height: 600,
+  licence: { credit: "J. Spotter", licenceName: null, licenceUrl: null, sourceUrl: null, attributionText: null, creditRequired: true },
+});
+
+test("an imageMediaId override is resolved through the public media read, cached until an hour before expiry", async () => {
+  let t = 0;
+  const withPhoto = { ...book, imageMediaId: "med-7" };
+  const other = { ...book, slug: "plain", imageMediaId: "med-8" };
+  const routes = {
+    "/v1/public/marketplace/products/the-little-plane": [200, withPhoto],
+    "/v1/public/marketplace/products?category=books&subcategory=kids&page=1&pageSize=24": [
+      200,
+      { products: [withPhoto, other, book], page: 1, pageSize: 24, total: 3 },
+    ],
+    // med-8 is not published any more: absent from the answer.
+    "/v1/public/media?ids=med-7": [200, { images: [photoRef("med-7", new Date(3 * HOUR).toISOString())] }],
+    "/v1/public/media?ids=med-8": [200, { images: [] }],
+  };
+  const api = backend(routes);
+  const reader = createMarketplaceReader({ baseUrl: () => BASE, fetch: api.fetch, now: () => t });
+  const product = await reader.product("the-little-plane");
+  assert.deepEqual(product.image, { url: "https://cdn.test/med-7.jpg?sig=x", width: 800, height: 600, credit: "J. Spotter" });
+  const page = await reader.page("books", "kids", 1);
+  assert.deepEqual(page.products.map((p) => p.image?.url ?? null), ["https://cdn.test/med-7.jpg?sig=x", null, null]);
+  assert.deepEqual(api.calls.filter((u) => u.includes("/media")), [`${BASE}/v1/public/media?ids=med-7`, `${BASE}/v1/public/media?ids=med-8`]);
+
+  // The backend fails: the cached ref is served until it expires, then the product falls back to Bookshop.
+  routes["/v1/public/media?ids=med-7"] = [429, { error: "rate_limited" }];
+  t = 2.5 * HOUR;
+  assert.equal((await reader.product("the-little-plane")).image.width, 800);
+  t = 3 * HOUR;
+  assert.equal((await reader.product("the-little-plane")).image, null);
+});
+
+test("a malformed imageMediaId or an unsigned ref (no CDN) shows the Bookshop widget", async () => {
+  const api = backend({
+    "/v1/public/marketplace/products/the-little-plane": [200, { ...book, imageMediaId: "med-07" }],
+    "/v1/public/marketplace/products/unsigned": [200, { ...book, slug: "unsigned", imageMediaId: "med-9" }],
+    "/v1/public/media?ids=med-9": [200, { images: [{ ...photoRef("med-9", null, null), reason: "cdn_not_configured" }] }],
+  });
+  const reader = createMarketplaceReader({ baseUrl: () => BASE, fetch: api.fetch });
+  const bad = await reader.product("the-little-plane");
+  assert.equal(bad.imageMediaId, null);
+  assert.equal(bad.image, null);
+  assert.equal((await reader.product("unsigned")).image, null);
+  assert.equal(api.calls.filter((u) => u.includes("/media")).length, 1);
+});
