@@ -136,6 +136,9 @@ test("parse accepts the 0.56.0 shape: effective aircraft text and the featured l
   assert.equal(parsePlaneOfTheDayArchive(archiveBody([t47()])).features[0].featured, true, "the archive carries them too");
   for (const bad of [{ manufacturer: "" }, { model: "x".repeat(101) }, { variant: 7 }, { featured: "yes" }, { featured: null }])
     assert.equal(parsePlaneOfTheDay(body([t47(bad)])), null, JSON.stringify(bad));
+  // 0.58.0 fix: a submission without an airport still shows its public name, link and consented handle.
+  const [h] = parsePlaneOfTheDay(body([t47({ airport: null, instagram: "@someone" })])).features;
+  assert.deepEqual([h.airport, h.photographer, h.photographerLink?.name, h.instagram], [null, "Jane Spotter", "Jane Spotter", "@someone"]);
   const { featured, ...partial } = t47();
   assert.equal(parsePlaneOfTheDay(body([partial])), null, "aircraft text without featured is no shape");
   assert.equal(parsePlaneOfTheDay(body([{ ...t47(), galleryOrder: 1 }])), null, "galleryOrder is never public");

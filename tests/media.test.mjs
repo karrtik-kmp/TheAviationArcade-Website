@@ -23,20 +23,10 @@ const list = (text, key, indent = 6) => {
 const keys = (schema) => Object.keys(schema.shape).sort();
 // Property names directly under "properties:" of a schema block (any indent of the first branch).
 const propertyNames = (text) => {
-  // Built properties only: planned ones are read by plannedNames.
+  // Built properties only: a planned addition is not served yet.
   const after = text.slice(text.indexOf("properties:")).split("x-planned-properties:")[0];
   const indent = after.match(/\n( +)\S/)[1].length;
   return [...after.matchAll(new RegExp(String.raw`\n {${indent}}([A-Za-z]+):`, "g"))].map((m) => m[1]);
-};
-// Keys under "x-planned-properties:" (a planned addition the website already accepts, e.g. T47's aircraft text).
-const plannedNames = (text) => {
-  const at = text.indexOf("x-planned-properties:");
-  if (at < 0) return [];
-  const after = text.slice(at);
-  const indent = after.match(/\n( +)\S/)[1].length;
-  const end = after.slice(1).search(new RegExp(String.raw`\n {0,${indent - 1}}\S`));
-  const body = end < 0 ? after : after.slice(0, end + 1);
-  return [...body.matchAll(new RegExp(String.raw`\n {${indent}}([A-Za-z]+):`, "g"))].map((m) => m[1]);
 };
 const aircraftKeys = ["manufacturer", "model", "variant"];
 
@@ -95,8 +85,7 @@ test("media schemas list the contract's required keys", () => {
     assert.ok(editBlock.includes(`- required: [${key}]`), key);
   const editKeys = ["airport", "description", "fullName", "instagram", "licence", "note", "publicLink", "revision", "title"];
   assert.deepEqual(Object.keys(media.mediaEditRequestObject.shape).sort(), [...editKeys, ...aircraftKeys].sort());
-  assert.deepEqual(propertyNames(editBlock).sort(), editKeys);
-  assert.deepEqual(plannedNames(editBlock), aircraftKeys, "0.56.0 plans the aircraft keys on the edit");
+  assert.deepEqual(propertyNames(editBlock).sort(), [...editKeys, ...aircraftKeys].sort(), "0.58.0 serves the aircraft keys on the edit");
   // MediaRightsRequest: v1 alone, or v2 with the submission.
   const rightsBlock = block("MediaRightsRequest");
   assert.deepEqual(list(rightsBlock, "required", 10), keys(media.mediaRightsRequestV1Schema));
@@ -105,8 +94,7 @@ test("media schemas list the contract's required keys", () => {
   assert.ok(rightsBlock.includes("enum: [v1_own, v1_authorised] }") && rightsBlock.includes("enum: [v2_agreement_2026-12-01] }"));
   // MediaSubmission and the item's private submission record.
   assert.deepEqual(list(block("MediaSubmission"), "required"), ["credit", "fullName", "title"]);
-  assert.deepEqual([...propertyNames(block("MediaSubmission")), ...plannedNames(block("MediaSubmission"))].sort(), keys(media.mediaSubmissionObject));
-  assert.deepEqual(plannedNames(block("MediaSubmission")), aircraftKeys);
+  assert.deepEqual(propertyNames(block("MediaSubmission")).sort(), keys(media.mediaSubmissionObject));
   assert.deepEqual(list(block("MediaReview"), "required"), ["decidedAt", "decision", "reason", "version"]);
   assert.deepEqual(Object.keys(media.mediaReviewSchema.shape).sort(), ["decidedAt", "decidedBy", "decision", "reason", "version"]);
   assert.ok(block("MediaReview").includes("decision: { type: string, enum: [changes_requested, declined] }"));
