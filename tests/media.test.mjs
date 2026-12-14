@@ -81,7 +81,7 @@ test("media schemas list the contract's required keys", () => {
   // MediaEditRequest: only revision is required; anyOf needs one of licence, description, title, fullName, instagram.
   const editBlock = block("MediaEditRequest");
   assert.deepEqual(list(editBlock, "required"), ["revision"]);
-  for (const key of ["licence", "description", "title", "fullName", "instagram", "airport", "publicLink"])
+  for (const key of ["licence", "description", "title", "fullName", "instagram", "airport", "publicLink", "manufacturer", "model", "variant"])
     assert.ok(editBlock.includes(`- required: [${key}]`), key);
   const editKeys = ["airport", "description", "fullName", "instagram", "licence", "note", "publicLink", "revision", "title"];
   assert.deepEqual(Object.keys(media.mediaEditRequestObject.shape).sort(), [...editKeys, ...aircraftKeys].sort());
