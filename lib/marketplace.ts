@@ -53,6 +53,17 @@ export const CLIENT_CATEGORIES = [
   "Travel Credit Cards",
 ];
 
+/** The backend's slug rule (Backend `slugify`, src/marketplace/bookshop-import.ts): "Posters & Prints" -> "posters-prints". */
+const slugOf = (name: string) =>
+  name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+
+/**
+ * Josh's categories with no live counterpart, for the "coming soon" line. A live category counts by its slug as well as
+ * its name: staff may rename one (ruling M7) and the slug stays, so a renamed "Books" must not also show as coming soon.
+ */
+export const comingSoon = (live: Pick<MarketplaceCategory, "slug" | "name">[]) =>
+  CLIENT_CATEGORIES.filter((name) => !live.some((c) => c.name === name || c.slug === slugOf(name)));
+
 /** The client's disclosure line (Flight Manual, docs/flight-manual.md). Shown on every Marketplace page (M3). */
 export const AFFILIATE_DISCLOSURE =
   "Some links in the Aviation Marketplace may be affiliate links. Airplane Games may earn a commission when you make a qualifying purchase through one of these links, at no additional cost to you.";

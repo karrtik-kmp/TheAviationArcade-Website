@@ -2,7 +2,7 @@ import { ComingSoonPage } from "@/components/ComingSoonPage";
 import { AffiliateDisclosure, MarketplaceGrid, MarketplaceSearch } from "@/components/Marketplace";
 import { PublicShell } from "@/components/PublicShell";
 import { SiteLink as Link } from "@/components/SiteLink";
-import { CLIENT_CATEGORIES } from "@/lib/marketplace";
+import { comingSoon } from "@/lib/marketplace";
 import { getMarketplaceCategories, searchMarketplace } from "@/lib/marketplace-server";
 import { pageMetadata, SITE_DESCRIPTION } from "@/lib/seo";
 
@@ -27,7 +27,7 @@ export default async function MarketplacePage() {
       />
     );
   const featured = (await searchMarketplace("", "", 1)).products.filter((p) => p.featured).slice(0, FEATURED_MAX);
-  const soon = CLIENT_CATEGORIES.filter((name) => !live.some((c) => c.name === name));
+  const soon = comingSoon(live);
   return (
     <PublicShell>
       <main id="main" className="marketplace">

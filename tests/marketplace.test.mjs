@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   bookshopFrameUrl,
+  CLIENT_CATEGORIES,
+  comingSoon,
   createMarketplaceReader,
   MARKETPLACE_FRESH_MS,
   MARKETPLACE_STALE_MS,
@@ -227,4 +229,67 @@ test("a malformed imageMediaId or an unsigned ref (no CDN) shows the Bookshop wi
   assert.equal(bad.image, null);
   assert.equal((await reader.product("unsigned")).image, null);
   assert.equal(api.calls.filter((u) => u.includes("/media")).length, 1);
+});
+
+test("staff content (ruling M7): a new category, a rename under the same slug and a hand-made product read as normal", async () => {
+  // "Books" renamed by staff (slug kept), "Kids" renamed too, and a staff-made "Spotter Gear" / "Binoculars" with one product.
+  const renamed = { slug: "books", name: "Aviation Books" };
+  const kids = { slug: "kids", name: "Young Flyers" };
+  const staffBook = {
+    ...book,
+    id: 2,
+    slug: "spotting-guide-9780306406157",
+    title: "Spotting Guide",
+    category: { slug: "spotter-gear", name: "Spotter Gear" },
+    subcategory: { slug: "binoculars", name: "Binoculars" },
+    affiliateUrl: "https://bookshop.org/a/3052/9780306406157",
+    isbn: "9780306406157",
+    bookshop: { affiliateId: "3052", isbn: "9780306406157" },
+  };
+  const api = backend({
+    "/v1/public/marketplace/categories": [
+      200,
+      {
+        categories: [
+          { ...renamed, count: 1, subcategories: [{ ...kids, count: 1 }] },
+          { slug: "spotter-gear", name: "Spotter Gear", count: 1, subcategories: [{ slug: "binoculars", name: "Binoculars", count: 1 }] },
+        ],
+      },
+    ],
+    "/v1/public/marketplace/products?category=books&subcategory=kids&page=1&pageSize=24": [
+      200,
+      { products: [{ ...book, category: renamed, subcategory: kids }], page: 1, pageSize: 24, total: 1 },
+    ],
+    "/v1/public/marketplace/products?category=spotter-gear&subcategory=binoculars&page=1&pageSize=24": [
+      200,
+      { products: [staffBook], page: 1, pageSize: 24, total: 1 },
+    ],
+    "/v1/public/marketplace/products/spotting-guide-9780306406157": [200, staffBook],
+  });
+  const reader = createMarketplaceReader({ baseUrl: () => BASE, fetch: api.fetch });
+
+  const live = await reader.categories();
+  assert.deepEqual(
+    live.map((c) => [c.slug, c.name, c.subcategories.map((s) => `${s.slug}:${s.name}`)]),
+    [
+      ["books", "Aviation Books", ["kids:Young Flyers"]],
+      ["spotter-gear", "Spotter Gear", ["binoculars:Binoculars"]],
+    ],
+  );
+  // The old link /marketplace/books/kids still reads, and its products carry the new names (crumbs and titles use them).
+  const old = await reader.page("books", "kids", 1);
+  assert.deepEqual([old.products[0].category, old.products[0].subcategory], [renamed, kids]);
+  // A renamed client category (matched by slug) and a new one are both live, not "coming soon".
+  const soon = comingSoon(live);
+  assert.ok(!soon.includes("Books") && !soon.includes("Spotter Gear"));
+  assert.equal(soon.length, CLIENT_CATEGORIES.length - 2);
+  assert.ok(comingSoon([{ slug: "posters-prints", name: "Wall Art" }]).every((n) => n !== "Posters & Prints"));
+  assert.ok(comingSoon([{ slug: "aviation-decor", name: "Decor" }]).every((n) => n !== "Aviation Décor"));
+
+  // A staff product is a Bookshop product like an imported one: same parse, the iframe from its ISBN.
+  const listed = (await reader.page("spotter-gear", "binoculars", 1)).products[0];
+  const item = await reader.product("spotting-guide-9780306406157");
+  assert.deepEqual(item, listed);
+  assert.equal(bookshopFrameUrl(item), "https://bookshop.org/widgets/book/book/3052/9780306406157");
+  assert.equal(safeOutbound(item.affiliateUrl), "https://bookshop.org/a/3052/9780306406157");
 });

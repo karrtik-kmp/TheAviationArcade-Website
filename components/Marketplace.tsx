@@ -30,7 +30,7 @@ export function MarketplaceCrumbs({ trail }: { trail: [string, string?][] }) {
   return (
     <nav className="breadcrumbs" aria-label="Breadcrumb">
       {trail.map(([label, href], i) => (
-        <span key={label}>
+        <span key={i}>
           {i > 0 && <span aria-hidden="true">/ </span>}
           {href ? <Link href={href}>{label}</Link> : <span aria-current="page">{label}</span>}
         </span>
