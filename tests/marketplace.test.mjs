@@ -217,6 +217,26 @@ test("an imageMediaId override is resolved through the public media read, cached
   assert.equal((await reader.product("the-little-plane")).image, null);
 });
 
+test("a failed photo lookup is not repeated on every view: it waits the fresh window", async () => {
+  let t = 0;
+  const withPhoto = { ...book, imageMediaId: "med-7" };
+  const routes = {
+    "/v1/public/marketplace/products/the-little-plane": [200, withPhoto],
+    "/v1/public/media?ids=med-7": [503, { error: "down" }],
+  };
+  const api = backend(routes);
+  const reader = createMarketplaceReader({ baseUrl: () => BASE, fetch: api.fetch, now: () => t });
+  const media = () => api.calls.filter((u) => u.includes("/media")).length;
+  assert.equal((await reader.product("the-little-plane")).image, null);
+  await Promise.all([reader.product("the-little-plane"), reader.product("the-little-plane")]);
+  assert.equal(media(), 1);
+  // After the window it asks again, and a good answer is shown.
+  routes["/v1/public/media?ids=med-7"] = [200, { images: [photoRef("med-7", new Date(3 * HOUR).toISOString())] }];
+  t = MARKETPLACE_FRESH_MS;
+  assert.equal((await reader.product("the-little-plane")).image.width, 800);
+  assert.equal(media(), 2);
+});
+
 test("a malformed imageMediaId or an unsigned ref (no CDN) shows the Bookshop widget", async () => {
   const api = backend({
     "/v1/public/marketplace/products/the-little-plane": [200, { ...book, imageMediaId: "med-07" }],

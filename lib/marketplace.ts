@@ -198,6 +198,11 @@ export function createMarketplaceReader(deps: MarketplaceDeps) {
     const ids = [...new Set(products.map((p) => p.imageMediaId).filter((id): id is string => !!id))];
     const due = ids.filter((id) => now() >= (photos.get(id)?.checkAt ?? 0)).slice(0, 50);
     if (base && due.length) {
+      // Claim the ids for a minute before asking: a failed or slow answer, or a concurrent view, asks no sooner.
+      for (const id of due) {
+        const old = photos.get(id);
+        photos.set(id, { image: old?.image ?? null, expiresAt: old?.expiresAt ?? Infinity, checkAt: now() + MARKETPLACE_FRESH_MS });
+      }
       try {
         const response = await (deps.fetch ?? fetch)(`${base.replace(/\/+$/, "")}/v1/public/media?ids=${due.join(",")}`, {
           headers: publicReadHeaders(await deps.clientIp?.()),
