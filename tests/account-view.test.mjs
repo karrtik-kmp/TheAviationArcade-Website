@@ -57,3 +57,14 @@ test("the view schema refuses a leaked commerce token", () => {
   const leaked = { user: null, isStaff: false, sessionKey: null, pass: { status: "ok", data: { firstClassPass: true, firstClassUntil: null, commerceToken: entitlements.commerceToken } } };
   assert.equal(accountViewSchema.safeParse(leaked).success, false);
 });
+
+test("backend answers map as the Backend review set them (contract 0.63.0)", async () => {
+  const err = (status, code) => () => json(status, { error: { code, message: code, requestId: "r" } });
+  // A website-only account that never played has no Pass, not an unavailable one.
+  const neverPlayed = await accountView(member, ["pass"], backend({ "/v1/me/entitlements": err(404, "player_not_found") }));
+  assert.deepEqual(neverPlayed.pass, { status: "ok", data: { firstClassPass: false, firstClassUntil: null } });
+  for (const [status, code] of [[426, "client_update_required"], [429, "rate_limited"], [503, "unavailable"]]) {
+    const view = await accountView(member, both, backend({ "/v1/me/entitlements": err(status, code), "/v1/me/forum/standing": err(status, code) }));
+    assert.deepEqual([view.pass, view.forum], [{ status: "unavailable" }, { status: "unavailable" }], `${status}`);
+  }
+});
