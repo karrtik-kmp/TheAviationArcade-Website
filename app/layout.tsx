@@ -6,7 +6,7 @@ import { headers } from "next/headers";
 import { sitePath } from "@/lib/paths";
 import { isIndexableHost, requestHost, SITE_DESCRIPTION, SITE_NAME, siteOrigin } from "@/lib/seo";
 
-// Browser chrome colour: the light and dark --surface tokens in app/globals.css.
+// Browser chrome colour: the light and dark page background tokens in app/globals.css.
 export const viewport: Viewport = {
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#fff9ee" },
