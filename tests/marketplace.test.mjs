@@ -313,3 +313,25 @@ test("staff content (ruling M7): a new category, a rename under the same slug an
   assert.equal(bookshopFrameUrl(item), "https://bookshop.org/widgets/book/book/3052/9780306406157");
   assert.equal(safeOutbound(item.affiliateUrl), "https://bookshop.org/a/3052/9780306406157");
 });
+
+test("a stale but usable copy is returned at once while one background refresh runs", async () => {
+  let t = 0;
+  let release;
+  let calls = 0;
+  const later = { categories: [{ ...categories.categories[0], name: "Books 2" }] };
+  const fetch = async () => {
+    calls++;
+    if (calls === 1) return new Response(JSON.stringify(categories), { status: 200 });
+    await new Promise((resolve) => (release = resolve));
+    return new Response(JSON.stringify(later), { status: 200 });
+  };
+  const reader = createMarketplaceReader({ baseUrl: () => BASE, fetch, now: () => t });
+  assert.equal((await reader.categories())[0].name, "Books");
+  t += MARKETPLACE_FRESH_MS;
+  assert.equal((await reader.categories())[0].name, "Books"); // returns while the fetch is pending
+  assert.equal((await reader.categories())[0].name, "Books");
+  assert.equal(calls, 2); // one refresh, not two
+  release();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal((await reader.categories())[0].name, "Books 2");
+});

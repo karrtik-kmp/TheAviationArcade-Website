@@ -271,10 +271,13 @@ test("429 with a stale copy: the copy is served and Retry-After is honoured", as
   const stale = await get("UTC", "2026-11-27");
   assert.equal(stale.state, "ok");
   assert.equal(stale.features.length, 1, "the last good copy");
+  await new Promise((resolve) => setImmediate(resolve));
   c.advance(299 * 1000);
   await get("UTC", "2026-11-27");
   assert.equal(backend.calls.length, 2, "no request before Retry-After");
   c.advance(1000);
+  await get("UTC", "2026-11-27"); // the old copy at once; the refresh runs behind it
+  await new Promise((resolve) => setImmediate(resolve));
   assert.equal((await get("UTC", "2026-11-27")).features.length, 0);
   assert.equal(backend.calls.length, 3);
 });
@@ -533,4 +536,42 @@ test("outbound links carry nofollow noopener noreferrer ugc; instagram links com
   assert.equal(EXTERNAL_REL, "nofollow noopener noreferrer ugc");
   assert.equal(instagramUrl("@jane.spotter_1"), "https://www.instagram.com/jane.spotter_1/");
   for (const bad of ["jane", "@", "@a b", "@a/../b", "@" + "x".repeat(31), ""]) assert.equal(instagramUrl(bad), null, bad);
+});
+
+test("a stale but usable copy is returned at once while one background refresh runs", async () => {
+  let release;
+  const backend = fakeBackend([
+    json(200, body([feature({ id: "ed-12" })])),
+    () => new Promise((resolve) => (release = () => resolve(json(200, body([feature({ id: "ed-13" })]))))),
+  ]);
+  const c = clock();
+  const get = cacheWith(backend, c);
+  await get("UTC", "2026-11-27");
+  c.advance(POTD_FRESH_MS);
+  assert.equal((await get("UTC", "2026-11-27")).features[0].id, "ed-12");
+  assert.equal((await get("UTC", "2026-11-27")).features[0].id, "ed-12");
+  assert.equal(backend.calls.length, 2);
+  release();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal((await get("UTC", "2026-11-27")).features[0].id, "ed-13");
+});
+
+test("gallery: a stale but usable copy is returned at once while one background refresh runs", async () => {
+  let release;
+  const backend = fakeBackend([
+    json(200, feature({ title: "Old" })),
+    () => new Promise((resolve) => (release = () => resolve(json(200, feature({ title: "New" }))))),
+  ]);
+  const c = clock();
+  const gallery = createPlaneOfTheDayGallery({ baseUrl: () => "https://api.example", fetch: backend.fetch, now: c.now });
+  const read = () => gallery.byId("ed-12", "UTC", "2026-11-27");
+  const first = await read();
+  assert.equal(first.state, "ok");
+  c.advance(POTD_FRESH_MS);
+  assert.deepEqual(await read(), first);
+  assert.deepEqual(await read(), first);
+  assert.equal(backend.calls.length, 2);
+  release();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.notDeepEqual(await read(), first);
 });

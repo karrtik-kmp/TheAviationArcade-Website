@@ -362,9 +362,12 @@ export function createPlaneOfTheDayGallery(deps: PotdDeps) {
     const text = query.toString();
     const key = `${day}\n${path}?${text.replace(/(^|&)timeZone=[^&]*/, "")}`;
     const url = `${base.replace(/\/+$/, "")}/v1/public/plane-of-the-day${path}?${text}`;
-    if (now() >= (cache.get(key)?.checkAt ?? 0)) {
+    const before = cache.get(key);
+    if (now() >= (before?.checkAt ?? 0)) {
       if (!inFlight.has(key)) inFlight.set(key, refresh(key, url, parse).finally(() => inFlight.delete(key)));
-      await inFlight.get(key);
+      // A usable copy is served at once and refreshed in the background (stale-while-revalidate).
+      if (before && now() - before.okAt < POTD_STALE_MS) inFlight.get(key)!.catch(() => {});
+      else await inFlight.get(key);
     }
     const entry = cache.get(key);
     if (!entry || now() - entry.okAt >= POTD_STALE_MS) return { state: "unavailable" };
@@ -476,7 +479,8 @@ export function createPlaneOfTheDayCache(deps: PotdDeps) {
       entry.inFlight ??= refresh(entry, baseUrl, timeZone).finally(() => {
         entry.inFlight = null;
       });
-      await entry.inFlight;
+      if (entry.copy && now() - entry.copy.okAt < POTD_STALE_MS) entry.inFlight.catch(() => {});
+      else await entry.inFlight;
     }
     return view(entry, day);
   };

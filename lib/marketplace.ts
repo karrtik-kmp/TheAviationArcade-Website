@@ -179,9 +179,13 @@ export function createMarketplaceReader(deps: MarketplaceDeps) {
     const base = deps.baseUrl();
     if (!base) return null;
     const url = `${base.replace(/\/+$/, "")}/v1/public/marketplace/${path}`;
-    if (now() >= (cache.get(url)?.checkAt ?? 0)) {
-      if (!inFlight.has(url)) inFlight.set(url, refresh(url, parse).finally(() => inFlight.delete(url)));
-      await inFlight.get(url);
+    const before = cache.get(url);
+    if (now() >= (before?.checkAt ?? 0)) {
+      const started = !inFlight.has(url);
+      if (started) inFlight.set(url, refresh(url, parse).finally(() => inFlight.delete(url)));
+      // A usable copy is served at once and refreshed in the background (stale-while-revalidate).
+      if (before && now() - before.okAt < MARKETPLACE_STALE_MS) inFlight.get(url)!.catch(() => {});
+      else await inFlight.get(url);
     }
     const entry = cache.get(url);
     return entry && now() - entry.okAt < MARKETPLACE_STALE_MS ? ((entry.value as T | null) ?? null) : null;
