@@ -9,6 +9,7 @@ import {
   submitAppeal,
   type ForumFormState,
 } from "@/app/community/actions";
+import { Actions, Field } from "@/components/layout/primitives";
 import { APPEAL_MAX, CALLSIGN_APP, CALLSIGN_REQUIRED, COMMENT_MAX, NOTE_MAX, REPORT_REASONS, REPORT_REASON_LABELS, textLength } from "@/lib/forum-text";
 
 const idle: ForumFormState = { status: "idle" };
@@ -41,7 +42,7 @@ function TextBox(props: { id: string; name: string; label: string; max: number; 
   const error = props.state.status === "error" ? props.state.field : undefined;
   const over = count > props.max;
   return (
-    <div className="field full">
+    <Field full>
       <label htmlFor={props.id}>{props.label}</label>
       <textarea
         id={props.id}
@@ -61,24 +62,24 @@ function TextBox(props: { id: string; name: string; label: string; max: number; 
           {error}
         </span>
       )}
-    </div>
+    </Field>
   );
 }
 
 export function CommentForm({ topicId, session, firstNeedsApproval }: { topicId: number; session: string; firstNeedsApproval: boolean }) {
   const [state, action, pending] = useActionState(postComment, idle);
   return (
-    <form key={state.at ?? 0} action={action} noValidate className="forum-comment-form">
+    <form key={state.at ?? 0} action={action} noValidate className="forum-comment-form grid gap-3">
       <Answer state={state} />
       <input type="hidden" name="topicId" value={topicId} />
       <input type="hidden" name="session" value={session} />
       <TextBox id="forum-comment" name="body" label="Your comment" max={COMMENT_MAX} rows={5} state={state} required />
       {firstNeedsApproval && <p className="field-hint">Your first comment is reviewed by our team before it appears.</p>}
-      <div className="actions">
+      <Actions>
         <button className="btn" type="submit" disabled={pending}>
-          {pending ? "Posting..." : "Post comment"}
+          {pending ? "Posting…" : "Post comment"}
         </button>
-      </div>
+      </Actions>
     </form>
   );
 }
@@ -141,7 +142,7 @@ export function ReportForm({ commentId, session }: { commentId: number; session:
         <Answer state={state} />
         <input type="hidden" name="commentId" value={commentId} />
         <input type="hidden" name="session" value={session} />
-        <div className="field">
+        <Field>
           <label htmlFor={`${idBase}-reason`}>Reason</label>
           <select id={`${idBase}-reason`} name="reason" defaultValue="" required>
             <option value="" disabled>
@@ -153,10 +154,10 @@ export function ReportForm({ commentId, session }: { commentId: number; session:
               </option>
             ))}
           </select>
-        </div>
+        </Field>
         <TextBox id={`${idBase}-note`} name="note" label="Note (optional)" max={NOTE_MAX} rows={3} state={state} />
         <button className="btn secondary" type="submit" disabled={pending}>
-          {pending ? "Sending..." : "Send report"}
+          {pending ? "Sending…" : "Send report"}
         </button>
       </form>
     </details>
@@ -174,7 +175,7 @@ export function DeleteForm({ commentId, session }: { commentId: number; session:
         <input type="hidden" name="session" value={session} />
         <p>Delete this comment? This can&apos;t be undone.</p>
         <button className="btn secondary" type="submit" disabled={pending}>
-          {pending ? "Deleting..." : "Delete comment"}
+          {pending ? "Deleting…" : "Delete comment"}
         </button>
       </form>
     </details>
@@ -199,7 +200,7 @@ export function AppealForm({ target, session }: { target: { sanctionId: number }
         <TextBox id={idBase} name="body" label="Why should we look again?" max={APPEAL_MAX} rows={4} state={state} required />
         <p className="field-hint">Each decision can be appealed once. An admin reviews it privately.</p>
         <button className="btn" type="submit" disabled={pending}>
-          {pending ? "Sending..." : "Send appeal"}
+          {pending ? "Sending…" : "Send appeal"}
         </button>
       </form>
     </details>
@@ -217,11 +218,11 @@ export function CallsignForm({ session, id = "forum-callsign", onClaimed }: { se
   if (state.status === "done") return <Answer state={state} />;
   const error = state.status === "error" ? state.field : undefined;
   return (
-    <form key={state.at ?? 0} action={action} noValidate className="forum-comment-form">
+    <form key={state.at ?? 0} action={action} noValidate className="forum-comment-form grid gap-3">
       <p>{CALLSIGN_REQUIRED}</p>
       <Answer state={state} />
       <input type="hidden" name="session" value={session} />
-      <div className="field">
+      <Field>
         <label htmlFor={id}>Callsign</label>
         <input
           id={id}
@@ -244,12 +245,12 @@ export function CallsignForm({ session, id = "forum-callsign", onClaimed }: { se
             {error}
           </span>
         )}
-      </div>
-      <div className="actions">
+      </Field>
+      <Actions>
         <button className="btn" type="submit" disabled={pending}>
-          {pending ? "Saving..." : "Choose Callsign"}
+          {pending ? "Saving…" : "Choose Callsign"}
         </button>
-      </div>
+      </Actions>
       <p className="field-hint">{CALLSIGN_APP}</p>
     </form>
   );

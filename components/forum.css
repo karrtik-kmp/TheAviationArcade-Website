@@ -143,10 +143,6 @@
   background: var(--panel);
   border-left: 3px solid var(--brass);
 }
-.forum-comment-form {
-  display: grid;
-  gap: 12px;
-}
 .forum-answer:focus {
   outline: none;
 }
