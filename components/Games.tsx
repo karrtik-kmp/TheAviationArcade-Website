@@ -88,7 +88,7 @@ export function Catalog() {
       `${g.name} ${g.description}`.toLowerCase().includes(query.toLowerCase()),
   );
   return (
-    <section className="wrap catalog" style={{ paddingBottom: 80 }}>
+    <section className="wrap catalog pb-20">
       <div className="catalog-controls">
         <div className="filter-group" aria-label="Filter games">
           {["All games", "Recognition", "Matching", "Word games"].map((c) => (

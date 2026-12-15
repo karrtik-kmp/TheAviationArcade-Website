@@ -25,7 +25,7 @@ export default async function PotdDetailPage({ params }: Props) {
   return (
     <PublicShell>
       <main id="main">
-        <div className="wrap section" style={{ paddingTop: 32 }}>
+        <div className="wrap section pt-8">
           <nav className="breadcrumbs" aria-label="Breadcrumb">
             <Link href="/plane-of-the-day">Plane of the Day</Link>
             <span aria-hidden="true">/</span>

@@ -2,6 +2,7 @@
 import { useActionState, useEffect, useRef } from "react";
 import { submitContact, type ContactState } from "@/app/contact/actions";
 import { CONTACT_CATEGORIES, type ContactField } from "@/lib/contact";
+import { Actions, Field, FormGrid } from "@/components/layout/primitives";
 
 const initial: ContactState = {
   status: "idle",
@@ -58,23 +59,23 @@ export function ContactForm() {
           </div>
         )}
       </div>
-      <div className="form-grid">
-        <div className="field">
+      <FormGrid>
+        <Field>
           <label htmlFor="contact-name">Name (required)</label>
           <input {...props("name")} type="text" autoComplete="name" defaultValue={state.values.name} />
           {error("name")}
-        </div>
-        <div className="field">
+        </Field>
+        <Field>
           <label htmlFor="contact-email">Email (required)</label>
           <input {...props("email")} type="email" autoComplete="email" defaultValue={state.values.email} />
           {error("email")}
-        </div>
-        <div className="field">
+        </Field>
+        <Field>
           <label htmlFor="contact-subject">Subject (required)</label>
           <input {...props("subject")} type="text" defaultValue={state.values.subject} />
           {error("subject")}
-        </div>
-        <div className="field">
+        </Field>
+        <Field>
           <label htmlFor="contact-category">Category (required)</label>
           <select {...props("category")} defaultValue={state.values.category}>
             {CONTACT_CATEGORIES.map(([id, label]) => (
@@ -84,22 +85,22 @@ export function ContactForm() {
             ))}
           </select>
           {error("category")}
-        </div>
-        <div className="field full">
+        </Field>
+        <Field full>
           <label htmlFor="contact-message">Message (required, 10 to 3000 characters)</label>
           <textarea {...props("message")} rows={8} defaultValue={state.values.message} />
           {error("message")}
-        </div>
+        </Field>
         <div className="contact-trap" aria-hidden="true">
           <label htmlFor="contact-website">Leave this empty</label>
           <input id="contact-website" name="website" type="text" tabIndex={-1} autoComplete="off" defaultValue="" />
         </div>
-      </div>
-      <div className="actions">
+      </FormGrid>
+      <Actions>
         <button className="btn" type="submit" disabled={pending}>
-          {pending ? "Sending..." : "Send message"}
+          {pending ? "Sending…" : "Send message"}
         </button>
-      </div>
+      </Actions>
     </form>
   );
 }

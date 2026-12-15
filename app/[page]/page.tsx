@@ -203,7 +203,7 @@ export default async function InformationPage({
               )}
             </section>
           ))}
-          <div className="actions" style={{ marginTop: 36 }}>
+          <div className="actions mt-9">
             <Link className="btn" href="/games">
               {data.actions?.primary ?? "Explore games"}
             </Link>

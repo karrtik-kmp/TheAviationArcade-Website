@@ -14,6 +14,11 @@ const eslintConfig = defineConfig([
     "work/**",
   ]),
   {
+    // Layout boundary (AGENTS.md): layout through utilities or primitives, never inline styles.
+    files: ["app/**/*.tsx", "components/**/*.tsx"],
+    rules: { "react/forbid-dom-props": ["error", { forbid: ["style"] }] },
+  },
+  {
     files: ["components/ui/**/*.{ts,tsx}", "hooks/use-mobile.ts"],
     rules: {
       // These files are vendored verbatim from shadcn@4.17.0. Keep the

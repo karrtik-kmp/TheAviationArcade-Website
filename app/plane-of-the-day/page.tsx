@@ -24,7 +24,7 @@ export default function PotdPage() {
             reason to look up.
           </p>
         </header>
-        <section className="wrap section" style={{ paddingTop: 12 }}>
+        <section className="wrap section pt-3">
           <Featured />
         </section>
       </main>

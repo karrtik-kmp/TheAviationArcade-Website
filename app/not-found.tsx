@@ -5,7 +5,7 @@ export default function NotFound() {
     <PublicShell>
       <main id="main" className="wrap section">
         <h1>Looks Like We&apos;ve Gone Off Course!</h1>
-        <p className="muted" style={{ margin: "24px 0" }}>
+        <p className="muted my-6">
           Even the best pilots occasionally need to find their way back.
           Let&apos;s get you headed in the right direction.
         </p>

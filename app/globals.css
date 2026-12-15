@@ -9,7 +9,7 @@
   --breakpoint-*: initial;
   --breakpoint-md: 768px;
 }
-/* Legacy layout of the shared form classes, for forms not yet on the primitives. Layered so utilities win. */
+/* Legacy layout of the shared form classes and page sections, for forms not yet on the primitives. Layered so utilities win. */
 @layer components {
   .actions {
     display: flex;
@@ -30,9 +30,17 @@
   .field.full {
     grid-column: 1/-1;
   }
+  .section {
+    padding-top: 80px;
+    padding-bottom: 80px;
+  }
   @media (max-width: 767px) {
     .form-grid {
       grid-template-columns: 1fr;
+    }
+    .section {
+      padding-top: 52px;
+      padding-bottom: 52px;
     }
   }
 }
@@ -154,13 +162,6 @@ figure {
 h1,
 h2,
 h3,
-h4,
-p {
-  margin: 0;
-}
-h1,
-h2,
-h3,
 h4 {
   font-family: Barlow, sans-serif;
   font-weight: 600;
@@ -196,10 +197,6 @@ button:active,
   margin: auto;
   padding-left: var(--gutter);
   padding-right: var(--gutter);
-}
-.section {
-  padding-top: 80px;
-  padding-bottom: 80px;
 }
 .muted {
   color: var(--muted);
@@ -1303,10 +1300,6 @@ button:active,
   }
   .site-footer {
     --radar-y: 60px;
-  }
-  .section {
-    padding-top: 52px;
-    padding-bottom: 52px;
   }
   /* One row on phones: the brand gives way (its name may wrap) before the buttons drop to a second row. */
   .header-inner {

@@ -120,7 +120,7 @@ export function Featured({ compact = false }: { compact?: boolean }) {
       </div>
       {!compact && (
         <>
-          <section style={{ marginTop: 64 }}>
+          <section className="mt-16">
             <h2>Missed a Flight? We&apos;ve Got You Covered.</h2>
             <p className="archive-intro">
               Explore previously featured aircraft and rediscover amazing
@@ -146,13 +146,13 @@ export function Featured({ compact = false }: { compact?: boolean }) {
                 Future scheduled entries stay private until their feature date.
               </div>
             ) : null}
-            <p style={{ marginTop: 24 }}>
+            <p className="mt-6">
               <Link className="text-link" href="/plane-of-the-day/archive">
                 Browse and search the full archive <ArrowUpRight size={18} />
               </Link>
             </p>
           </section>
-          <section className="closing-cta" style={{ marginTop: 64 }}>
+          <section className="closing-cta mt-16">
             <h2>Your Photo Could Be Next!</h2>
             <p>
               Have an incredible aircraft photograph you&apos;d love to share?

@@ -54,7 +54,7 @@ export default async function PotdArchivePage({ searchParams }: Props) {
           <h1>Plane of the Day archive.</h1>
           <p>Every earlier feature, newest first. Today&apos;s feature is on the Plane of the Day page.</p>
         </header>
-        <section className="wrap section potd-archive" style={{ paddingTop: 12 }}>
+        <section className="wrap section potd-archive pt-3">
           <form className="potd-search" role="search" action={sitePath(base)} method="get">
             {fields.map(([name, label, hint]) => (
               <div className="field" key={name}>
@@ -115,7 +115,7 @@ export default async function PotdArchivePage({ searchParams }: Props) {
                   })}
                 </ul>
                 {next && (
-                  <p style={{ marginTop: 32 }}>
+                  <p className="mt-8">
                     <Link className="btn secondary" href={`${base}?${next}`} rel="next">
                       Next page
                     </Link>
