@@ -18,6 +18,14 @@ Start with README.md and docs/TASKS.md, then inspect actual Git status. Unity is
 
 ## Durable boundaries
 
+- Layout boundary (2026-12-15): Tailwind utilities own layout (display, grid, flex, gap, container padding,
+  widths, breakpoints), mostly through `components/layout/primitives.tsx` (`FormGrid`, `Field`, `Actions`).
+  Semantic CSS owns the skin (colour, type, border, radius, shadow, control height, focus, motion). No sibling
+  margins for spacing and no `style={}` (lint). Breakpoints are px in `@theme` (`app/globals.css`), so `max-md:`
+  matches the existing `max-width: 767px` rules. The legacy `.field`/`.form-grid`/`.actions` layout sits in
+  `@layer components` so utilities win; `tests/css-boundary.test.mjs` fails on new plain-CSS layout for them.
+  No shadcn/base-ui controls: the site keeps its own control skin.
+
 - Product authentication is Firebase email/password, Google and Apple (Unity ADR-0006 amendment 2026-11-27;
   the Admin keeps email/password and Google). Hosting's private review
   gate is separate; hosting headers must not authorize product actions.

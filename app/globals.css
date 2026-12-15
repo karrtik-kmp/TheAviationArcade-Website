@@ -1,4 +1,41 @@
 @import "tailwindcss";
+/*
+ * Layout boundary (AGENTS.md): Tailwind utilities, mostly through components/layout/primitives.tsx, own
+ * layout (display, grid, flex, gap, container padding, widths, breakpoints). This CSS owns the skin
+ * (colour, type, border, radius, shadow, control height, focus, motion). No sibling margins for spacing.
+ * Breakpoints are px so `max-md:` is the exact complement of the site's `max-width: 767px` rules.
+ */
+@theme {
+  --breakpoint-*: initial;
+  --breakpoint-md: 768px;
+}
+/* Legacy layout of the shared form classes, for forms not yet on the primitives. Layered so utilities win. */
+@layer components {
+  .actions {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .field.full {
+    grid-column: 1/-1;
+  }
+  @media (max-width: 767px) {
+    .form-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+}
 @font-face {
   font-family: Jost;
   src: url("/fonts/Jost-SemiBold.woff2") format("woff2");
@@ -212,12 +249,6 @@ button:active,
   text-decoration: underline;
   text-underline-offset: 6px;
   text-decoration-color: var(--brass);
-}
-.actions {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  flex-wrap: wrap;
 }
 .skip {
   position: fixed;
@@ -915,19 +946,8 @@ button:active,
   font-size: 14px;
   margin-bottom: 24px;
 }
-.form-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 20px;
-}
 .field {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
   font-size: 14px;
-}
-.field.full {
-  grid-column: 1/-1;
 }
 .field label {
   font-weight: 500;
@@ -1452,9 +1472,6 @@ button:active,
   }
   .detail-layout .game-visual {
     height: 300px;
-  }
-  .form-grid {
-    grid-template-columns: 1fr;
   }
   .contribute-layout {
     padding-bottom: 52px;
