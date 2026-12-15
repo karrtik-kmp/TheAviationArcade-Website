@@ -28,6 +28,9 @@ type Props = {
 
 async function loadTopic(category: string, topic: string) {
   if (!isSlug(category) || !isSlug(topic)) notFound();
+  // An unknown category never reaches the backend or the topic cache.
+  const list = await forum.categories();
+  if (list.state === "ok" && !list.data.categories.some((c) => c.slug === category)) notFound();
   const result = await forum.topic(category, topic);
   if (result.state === "not_found") notFound();
   return result;

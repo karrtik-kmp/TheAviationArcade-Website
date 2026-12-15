@@ -173,6 +173,7 @@ export function createForumReader(deps: ForumReaderDeps) {
       slot.nextCheckAt = now() + freshMs;
       return;
     }
+    if (response.status !== 200) await response.body?.cancel().catch(() => {});
     if (response.status === 304 && known) {
       slot.entry = { ...known, okAt: now() };
       slot.nextCheckAt = now() + freshMs;

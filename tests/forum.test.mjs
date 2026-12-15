@@ -147,3 +147,12 @@ test("the Callsign pre-check mirrors the backend's format", () => {
   for (const ok of ["ACE", "skyhawk22", "A1B2C3D4E5F6G7H8"]) assert.ok(CALLSIGN_PATTERN.test(ok), ok);
   for (const bad of ["AB", "A1B2C3D4E5F6G7H8I", "sky hawk", "ÄCE1", "ace-1"]) assert.equal(CALLSIGN_PATTERN.test(bad), false, bad);
 });
+
+test("a non-200 reply's body is cancelled, not left open", async () => {
+  let cancelled = false;
+  const body = new ReadableStream({ cancel: () => void (cancelled = true) });
+  const backend = fakeBackend([new Response(body, { status: 404 })]);
+  const result = await reader(backend, clock()).categories();
+  assert.equal(result.state, "not_found");
+  assert.equal(cancelled, true);
+});
