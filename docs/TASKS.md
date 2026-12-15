@@ -1249,3 +1249,22 @@ loaded locally), dark theme, 200% zoom. `components/SubmissionForm.tsx` is impor
   `/account` with live sections and the fence-mismatch refresh were not seen in a browser; the new `scripts/api-qa.mjs`
   checks were not run (Playwright is not installed here). Admin, Backend and Unity follow-ups are coordinated by the
   "Pipeline tasks and SRS planning" session.
+
+## Audit findings 4–18 (2026-12-15)
+
+- [x] 5 media uploads: one buffer from Content-Length (short body is 400), at most 8 per process (503 `UPLOADS_BUSY`,
+  `Retry-After: 5`). 15: one `MEDIA_MAX_BYTES` and one sniffer (`lib/media-form.ts`).
+- [x] 6, 10, 11, 12 sign-in: no roles read; 60 s iat/auth_time leeway and `clockTolerance: 5`; bad body 400,
+  misconfiguration 503; cookie builder and status mapping in `lib/auth-session.ts` with tests.
+- [x] 7 marketplace and Plane of the Day serve a copy under 24 h at once and refresh it in the background.
+- [x] 8 forum: non-200 bodies cancelled; the topic page refuses unknown categories before the topic cache.
+- [x] 9 router: every non-GET route gets the origin check unless it sets `mutation: false`.
+- [x] 13 removed 14 unused packages; kept `class-variance-authority`, `radix-ui`, `lucide-react` for the shadcn branch.
+- [x] 17 Bunny `get()`: 15 s to headers, then 60 s for the photo.
+- [x] 18 `/api/health` reports `visitorIp`. The deploy script (`../server/web-deploy.sh`, not this repo) should
+  check `"visitorIp":true` on the public URL.
+- Not done: 4 (a cross-request roles cache breaks the "read per request" rule; `/account` is down to one roles read
+  since the account-view change); 14 (D1 code stays until the remote `npm run media:export` runs); 16 (the role helpers
+  are shared with the Admin copy, so they're deleted only if both repos agree).
+- Verified: typecheck, `npm test` 371/371, lint unchanged (21 errors, 25 warnings, all older), `npm run build`.
+  Not verified: real uploads, sign-in or the topic page in a browser.
