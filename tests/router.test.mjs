@@ -284,3 +284,10 @@ test("a blocked photographer row is no role", async () => {
   const res = await call("GET", "media", { as: "photographer" });
   assert.deepEqual([res.status, res.body.code], [403, "PHOTOGRAPHER_REQUIRED"]);
 });
+
+test("a write route that forgets the mutation flag still gets the origin check", async () => {
+  const table = [{ method: "POST", path: "forgot", audience: "member", run: async () => Response.json({ ok: true }) }];
+  const { call } = harness({ table });
+  assert.equal((await call("POST", "forgot", { as: "member", from: "https://elsewhere.test" })).status, 403);
+  assert.equal((await call("POST", "forgot", { as: "member" })).status, 200);
+});

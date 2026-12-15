@@ -34,6 +34,7 @@ export type Route<A extends Audience = Audience> = {
   /** Segments separated by "/"; ":name" matches one segment. */
   path: string;
   audience: A;
+  /** Requires a same-origin request. Defaults to true for every method but GET. */
   mutation?: boolean;
   run(ctx: RouteContext<A>): Promise<Response>;
 };
@@ -91,7 +92,8 @@ export function dispatch(routes: Route[], deps: RouteDeps) {
         const params = match(r.path, path);
         if (!params) continue;
         const principal = await admit(r.audience, request, deps);
-        if (r.mutation) sameOrigin(request);
+        // Every non-GET route is a mutation unless it says otherwise, so a forgotten flag cannot skip the CSRF check.
+        if (r.mutation ?? r.method !== "GET") sameOrigin(request);
         const { principal: _resolve, ...rest } = deps;
         return await r.run({ ...rest, request, params, principal } as RouteContext);
       }
