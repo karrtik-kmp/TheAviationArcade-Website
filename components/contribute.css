@@ -381,7 +381,7 @@
     align-items: flex-start;
   }
 }
-@media (max-width: 380px) {
+@media (max-width: 374px) {
   .contribute-root > nav[aria-label="Contributor pages"] .btn {
     flex-basis: 100%;
     justify-content: flex-start;
@@ -558,10 +558,6 @@
   font-size: 16px;
 }
 .contribute-root .media-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
   margin-top: 14px;
 }
 .contribute-root .media-upload .media-actions {
@@ -722,7 +718,7 @@
 .contribute-root .media-add {
   margin-top: 8px;
 }
-@media (max-width: 380px) {
+@media (max-width: 374px) {
   .contribute-root .media-actions .btn,
   .contribute-root .media-detail-head .btn,
   .contribute-root .media-versions > .btn {

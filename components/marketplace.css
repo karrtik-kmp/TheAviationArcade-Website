@@ -95,7 +95,7 @@
   align-items: start;
   margin-bottom: 48px;
 }
-@media (max-width: 899px) {
+@media (max-width: 900px) {
   .mkt-product {
     grid-template-columns: 1fr;
   }
@@ -110,7 +110,7 @@
   align-items: end;
   margin: 0 0 32px;
 }
-@media (max-width: 699px) {
+@media (max-width: 767px) {
   .mkt-search {
     grid-template-columns: 1fr;
   }

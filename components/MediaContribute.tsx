@@ -637,7 +637,7 @@ function UploadForm({
           {problem}
         </div>
       )}
-      <div className="media-actions">
+      <div className="actions media-actions">
         <button className="btn" type="submit" disabled={sending}>
           {phase === "sending"
             ? "Uploading…"
@@ -985,7 +985,7 @@ function PhotoDetail({
         <div className="media-alert" role="alert">
           {load === "notfound" ? "This photo wasn't found in your photos." : problem || "This photo couldn't be loaded."}
         </div>
-        <div className="media-actions">
+        <div className="actions media-actions">
           {load === "error" && (
             <button className="btn" type="button" onClick={() => void reload({ reset: true })}>
               Try again
@@ -1112,7 +1112,7 @@ function PhotoDetail({
                   {agreeProblem}
                 </div>
               )}
-              <div className="media-actions">
+              <div className="actions media-actions">
                 <button className="btn" type="submit" disabled={busyAny}>
                   {agreeing ? "Saving…" : "Accept the agreement"}
                 </button>
@@ -1241,7 +1241,7 @@ function PhotoDetail({
               {problem}
             </div>
           )}
-          <div className="media-actions">
+          <div className="actions media-actions">
             <button className="btn" type="submit" disabled={busyAny}>
               {saving ? "Saving…" : v2 ? "Save photo details" : "Save licence details"}
             </button>
@@ -1261,7 +1261,7 @@ function PhotoDetail({
                 {privateProblem}
               </div>
             )}
-            <div className="media-actions">
+            <div className="actions media-actions">
               <button
                 className="btn secondary"
                 type="button"
@@ -1367,7 +1367,7 @@ function PhotoDetail({
                 {privateProblem}
               </div>
             )}
-            <div className="media-actions">
+            <div className="actions media-actions">
               <button className="btn" type="submit" disabled={busyAny}>
                 {privateSaving ? "Saving…" : "Save my details"}
               </button>
@@ -1406,7 +1406,7 @@ function PhotoDetail({
               onDone={(_, described) => void afterVersion(described)}
               onConflict={() => void reload({ reset: false })}
             />
-            <div className="media-actions">
+            <div className="actions media-actions">
               <button
                 className="btn secondary"
                 type="button"
@@ -1671,14 +1671,14 @@ export function MediaContribute({ sessionKey }: { sessionKey: string }) {
                 load === "ready" && <p className="media-meta">You haven&apos;t sent any photos yet.</p>
               )}
               {load === "error" && (
-                <div className="media-actions">
+                <div className="actions media-actions">
                   <button className="btn secondary" type="button" onClick={() => void loadList(null)}>
                     Try again
                   </button>
                 </div>
               )}
               {cursor && (
-                <div className="media-actions">
+                <div className="actions media-actions">
                   <button className="btn secondary" type="button" disabled={more} onClick={() => void loadList(cursor)}>
                     {more ? "Loading…" : "Show more"}
                   </button>
