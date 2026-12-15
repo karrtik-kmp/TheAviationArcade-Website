@@ -26,6 +26,9 @@ export type FirebaseTokenOptions = {
   emulator: boolean;
 };
 
+/** Seconds a token's iat/auth_time may be ahead of this server's clock. */
+const CLOCK_LEEWAY = 60;
+
 function developmentBuild(): boolean {
   return typeof import.meta.env !== "undefined" && import.meta.env.DEV === true;
 }
@@ -68,10 +71,10 @@ function validateIdentity(
     expiresAt <= now ||
     typeof issuedAt !== "number" ||
     !Number.isFinite(issuedAt) ||
-    issuedAt > now ||
+    issuedAt > now + CLOCK_LEEWAY ||
     typeof authTime !== "number" ||
     !Number.isFinite(authTime) ||
-    authTime > now ||
+    authTime > now + CLOCK_LEEWAY ||
     // Product logins (ADR-0006): email/password, Google and, since 2026-11-27, Apple. Same set as the Backend.
     (provider !== "password" && provider !== "google.com" && provider !== "apple.com")
   ) {
@@ -132,7 +135,7 @@ export async function verifyFirebaseToken(
     issuer: expectedIssuer,
     audience: options.projectId,
     requiredClaims: ["sub", "iat", "exp", "auth_time"],
-    clockTolerance: 0,
+    clockTolerance: 5,
   });
   return validateIdentity(payload, options.projectId);
 }

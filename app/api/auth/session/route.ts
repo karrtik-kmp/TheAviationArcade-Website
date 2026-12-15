@@ -1,9 +1,11 @@
 import { firebaseSettings } from "@/lib/firebase-config";
 import { verifyFirebaseToken } from "@/lib/firebase-verifier";
-import { productCookieName, localAuthHost } from "@/lib/product-auth";
-import { Bearer, isStaffIdentity } from "@/lib/request/principal";
-import { rolesOf } from "@/lib/request/worker";
-import { authServiceDown } from "@/lib/request/firebase-token-verifier";
+import {
+  BadSignInBody,
+  SignInMisconfigured,
+  sessionCookie as cookie,
+  signInFailure,
+} from "@/lib/auth-session";
 import { isDemoPrincipal } from "@/lib/demo-server";
 import { afterSignIn, audiences, type Audience } from "@/lib/account";
 import { decodeJwt, decodeProtectedHeader } from "jose";
@@ -39,9 +41,6 @@ function validBody(body: unknown): body is {
     (value.signup === undefined || typeof value.signup === "boolean")
   );
 }
-function cookie(value: string, host: string, maxAge: number) {
-  return `${productCookieName(host)}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${localAuthHost(host) ? "" : "; Secure"}`;
-}
 export async function POST(request: Request) {
   if (!originMatches(request))
     return reply({ error: "Sign in from this website." }, 403);
@@ -49,7 +48,12 @@ export async function POST(request: Request) {
     return reply({ error: "A JSON sign-in request is required." }, 415);
   const host = new URL(request.url).host;
   try {
-    const settings = firebaseSettings(host);
+    let settings: ReturnType<typeof firebaseSettings>;
+    try {
+      settings = firebaseSettings(host);
+    } catch {
+      throw new SignInMisconfigured();
+    }
     if (!settings.configured || !settings.config)
       return reply(
         { error: "Email and Google sign-in are awaiting Firebase setup." },
@@ -75,7 +79,12 @@ export async function POST(request: Request) {
       bytes.set(part, offset);
       offset += part.length;
     }
-    const body = JSON.parse(new TextDecoder().decode(bytes));
+    let body: unknown;
+    try {
+      body = JSON.parse(new TextDecoder().decode(bytes));
+    } catch {
+      throw new BadSignInBody();
+    }
     if (!validBody(body))
       return reply({ error: "An ID token is required." }, 400);
     try {
@@ -106,8 +115,6 @@ export async function POST(request: Request) {
             signedIn: true,
             displayName: productUser.displayName,
             emailVerified: user.emailVerified,
-            // Staff comes from the account's backend roles, read with its own token.
-            staff: !demo && isStaffIdentity(user, demo, await rolesOf(new Bearer(body.idToken), user)),
             demo,
           },
         })
@@ -125,15 +132,8 @@ export async function POST(request: Request) {
       ),
     );
   } catch (error) {
-    const unavailable = authServiceDown(error);
-    return reply(
-      {
-        error: unavailable
-          ? "The sign-in service is unavailable. Please retry."
-          : "Your sign-in could not be verified. Please sign in again.",
-      },
-      unavailable ? 503 : 401,
-    );
+    const failure = signInFailure(error);
+    return reply({ error: failure.error }, failure.status);
   }
 }
 export async function DELETE(request: Request) {
