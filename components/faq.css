@@ -1,19 +1,8 @@
 /* The FAQ page (app/faq). Shared tokens and the .prose details/summary base live in globals.css. */
-.faq-search {
-  margin-bottom: 32px;
-}
 .faq-search label {
-  display: block;
   font-weight: 500;
-  margin-bottom: 8px;
-}
-.faq-search-row {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
 }
 .faq-search input {
-  flex: 1 1 240px;
   min-height: 44px;
   padding: 10px 14px;
   border: 1px solid var(--line);
@@ -28,7 +17,6 @@
 }
 .faq-count {
   min-height: 1.5em;
-  margin: 8px 0 0;
   color: var(--muted);
 }
 .faq-sr {

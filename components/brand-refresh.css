@@ -364,17 +364,9 @@
   outline: 2px solid currentColor;
   outline-offset: 3px;
 }
-.potd-search {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
-  gap: 16px;
-  align-items: start;
-  margin: 0 0 24px;
-}
 .potd-search .btn {
   min-height: 46px;
   padding-block: 0;
-  margin-top: 28px;
 }
 .potd-archive-heading {
   margin-top: 32px;
@@ -389,15 +381,6 @@
 .potd-grid h3 a {
   text-decoration: underline;
   text-underline-offset: 4px;
-}
-@media (max-width: 900px) {
-  .potd-search {
-    grid-template-columns: 1fr;
-  }
-  .potd-search .btn {
-    margin-top: 0;
-    justify-self: start;
-  }
 }
 
 /* Aviation Community (app/aviation-community, homepage featured section) */

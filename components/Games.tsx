@@ -102,13 +102,17 @@ export function Catalog() {
             </button>
           ))}
         </div>
-        <label className="search-box">
-          <MagnifyingGlass size={17} />
+        <label className="search-box flex items-center gap-2.5 px-3">
+          <MagnifyingGlass size={17} aria-hidden="true" />
           <input
+            className="max-md:w-full md:max-w-50"
+            type="search"
+            name="q"
+            autoComplete="off"
             aria-label="Search games"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search games"
+            placeholder="Search games…"
           />
         </label>
       </div>

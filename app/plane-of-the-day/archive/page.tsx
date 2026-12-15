@@ -5,6 +5,7 @@ import { buildArchiveSearch, toFeaturedPhoto } from "@/lib/plane-of-the-day";
 import { planeOfTheDayGallery } from "@/lib/plane-of-the-day-server";
 import { localDay } from "@/lib/rules";
 import { sitePath } from "@/lib/paths";
+import { Field } from "@/components/layout/primitives";
 import { pageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -55,9 +56,11 @@ export default async function PotdArchivePage({ searchParams }: Props) {
           <p>Every earlier feature, newest first. Today&apos;s feature is on the Plane of the Day page.</p>
         </header>
         <section className="wrap section potd-archive pt-3">
-          <form className="potd-search" role="search" action={sitePath(base)} method="get">
+          <form
+            className="potd-search mb-6 grid grid-cols-1 items-start gap-4 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto]"
+            role="search" action={sitePath(base)} method="get">
             {fields.map(([name, label, hint]) => (
-              <div className="field" key={name}>
+              <Field key={name}>
                 <label htmlFor={`potd-${name}`}>{label}</label>
                 <input
                   id={`potd-${name}`}
@@ -75,9 +78,9 @@ export default async function PotdArchivePage({ searchParams }: Props) {
                     {errors[name]}
                   </p>
                 )}
-              </div>
+              </Field>
             ))}
-            <button type="submit" className="btn">
+            <button type="submit" className="btn justify-self-start lg:mt-7 lg:justify-self-auto">
               Search
             </button>
           </form>

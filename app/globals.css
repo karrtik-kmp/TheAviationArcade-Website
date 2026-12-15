@@ -8,6 +8,7 @@
 @theme {
   --breakpoint-*: initial;
   --breakpoint-md: 768px;
+  --breakpoint-lg: 901px;
 }
 /* Legacy layout of the shared form classes and page sections, for forms not yet on the primitives. Layered so utilities win. */
 @layer components {
@@ -813,19 +814,14 @@ button:active,
   color: var(--surface);
 }
 .search-box {
-  display: flex;
-  gap: 10px;
-  align-items: center;
   border: 1px solid var(--line);
   border-radius: 8px;
-  padding: 0 12px;
 }
 .search-box input {
   background: transparent;
   border: 0;
   min-height: 44px;
   color: var(--ink);
-  max-width: 200px;
   font-size: 14px;
 }
 .catalog .game-grid {
@@ -1448,10 +1444,6 @@ button:active,
   .filter-btn {
     font-size: 12px;
     padding: 9px 12px;
-  }
-  .search-box input {
-    max-width: none;
-    width: 100%;
   }
   .catalog .game-visual,
   .catalog .game-card:first-child .game-visual,

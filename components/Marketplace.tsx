@@ -2,6 +2,7 @@ import { SiteLink as Link } from "@/components/SiteLink";
 import { AFFILIATE_DISCLOSURE, type MarketplaceCategory, type MarketplaceProduct } from "@/lib/marketplace";
 import { BookshopFrame } from "@/components/BookshopFrame";
 import { sitePath } from "@/lib/paths";
+import { Field } from "@/components/layout/primitives";
 import "@/components/marketplace.css";
 
 export { BookshopFrame } from "@/components/BookshopFrame";
@@ -42,12 +43,14 @@ export function MarketplaceCrumbs({ trail }: { trail: [string, string?][] }) {
 /** Plain GET form to /marketplace/search: works without JavaScript. `within` is "", "cat" or "cat/sub". */
 export function MarketplaceSearch({ categories, q = "", within = "" }: { categories: MarketplaceCategory[]; q?: string; within?: string }) {
   return (
-    <form className="mkt-search" role="search" action={sitePath("/marketplace/search")} method="get">
-      <div className="field">
+    <form
+      className="mkt-search mb-8 grid grid-cols-1 items-end gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]"
+      role="search" action={sitePath("/marketplace/search")} method="get">
+      <Field>
         <label htmlFor="mkt-q">Search the Marketplace</label>
         <input id="mkt-q" name="q" type="search" defaultValue={q} maxLength={100} autoComplete="off" />
-      </div>
-      <div className="field">
+      </Field>
+      <Field>
         <label htmlFor="mkt-in">Category</label>
         <select id="mkt-in" name="in" defaultValue={within}>
           <option value="">All categories</option>
@@ -62,7 +65,7 @@ export function MarketplaceSearch({ categories, q = "", within = "" }: { categor
             </optgroup>
           ))}
         </select>
-      </div>
+      </Field>
       <button type="submit" className="btn">
         Search
       </button>

@@ -69,10 +69,12 @@ export function FaqList({ categories }: { categories: FaqCategory[] }) {
   return (
     <div className="faq">
       {ready && (
-        <div className="faq-search" role="search">
+        <div className="faq-search mb-8 flex flex-col gap-2" role="search">
           <label htmlFor={searchId}>Search the FAQ</label>
-          <div className="faq-search-row">
+          <div className="faq-search-row flex flex-wrap gap-3">
             <input
+              className="flex-[1_1_240px]"
+              name="q"
               id={searchId}
               type="search"
               value={query}
