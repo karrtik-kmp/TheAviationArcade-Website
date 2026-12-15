@@ -10,9 +10,7 @@ const LAYOUT = /^(display|grid(-[a-z-]+)?|gap|row-gap|column-gap|flex(-[a-z]+)?|
 const KNOWN = new Set([
   "app/globals.css .hero-copy .actions",
   "app/globals.css .detail-copy .actions",
-  "components/account.css .auth-form .field",
   "components/brand-refresh.css .coming-soon .actions",
-  "components/community-sign-in.css .community-auth-card .auth-form .field",
   'components/contribute.css .contribute-root > section[aria-labelledby="mine-title"] > .actions',
   "components/contribute.css .contribute-root .submission-item__body > .actions",
   "components/contribute.css .contribute-root .photographer-access .actions",

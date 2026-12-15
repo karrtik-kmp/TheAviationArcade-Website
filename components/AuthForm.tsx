@@ -24,9 +24,17 @@ import {
 } from "@/lib/account";
 import { navigateTo, sitePath } from "@/lib/paths";
 import { SiteLink } from "@/components/SiteLink";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Eye, EyeSlash } from "@phosphor-icons/react";
 
 type Mode = "signin" | "signup" | "reset";
+
+/** 48 px fields and 44 px text links, like the controls they replace. */
+const field = "h-12";
+const modeLink = "h-11 px-0 text-[13px] font-normal text-foreground underline decoration-brass underline-offset-4";
 type ConfigState = "checking" | "ready" | "missing" | "error";
 
 function errorCopy(error: unknown, emulator = false) {
@@ -101,7 +109,8 @@ export function AuthForm({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const passwordId = useId();
+  const fieldId = useId();
+  const passwordId = `${fieldId}-password`;
 
   /**
    * Every switch between sign in, create account and reset starts with an empty, hidden password. A password
@@ -304,31 +313,37 @@ export function AuthForm({
               : intro[role]}
       </p>
       {emulator && (
-        <p className="auth-setup-notice" role="status">
-          Local demo: accounts and email actions use the Firebase emulator.
-          Google sign-in is simulated.
-        </p>
+        <Alert role="status">
+          <AlertDescription>
+            Local demo: accounts and email actions use the Firebase emulator.
+            Google sign-in is simulated.
+          </AlertDescription>
+        </Alert>
       )}
       {configState === "missing" && (
-        <p className="auth-setup-notice" role="status">
-          Sign-in is unavailable because Firebase is not configured for this
-          site yet.
-        </p>
+        <Alert role="status">
+          <AlertDescription>
+            Sign-in is unavailable because Firebase is not configured for this
+            site yet.
+          </AlertDescription>
+        </Alert>
       )}
       {configState === "error" && (
-        <p className="auth-setup-notice" role="alert">
-          We couldn’t check sign-in setup. Reload this page to try again.
-        </p>
+        <Alert variant="destructive">
+          <AlertDescription>
+            We couldn’t check sign-in setup. Reload this page to try again.
+          </AlertDescription>
+        </Alert>
       )}
       {notice && (
-        <p className="auth-message" role="status">
-          {notice}
-        </p>
+        <Alert role="status">
+          <AlertDescription>{notice}</AlertDescription>
+        </Alert>
       )}
       {error && (
-        <p className="auth-message auth-error" role="alert">
-          {error}
-        </p>
+        <Alert variant="destructive">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       )}
       {mode !== "reset" && <button
         className="auth-apple"
@@ -357,10 +372,12 @@ export function AuthForm({
       {mode !== "reset" && <div className="auth-divider">
         <span>or use email</span>
       </div>}
-      <form className="auth-form" onSubmit={(event) => void onSubmit(event)}>
-        <label className="field">
-          <span>Email address</span>
-          <input
+      <form className="grid w-full gap-3.5" onSubmit={(event) => void onSubmit(event)}>
+        <div className="grid gap-2">
+          <Label htmlFor={`${fieldId}-email`}>Email address</Label>
+          <Input
+            id={`${fieldId}-email`}
+            className={field}
             type="email"
             name="email"
             spellCheck={false}
@@ -370,28 +387,30 @@ export function AuthForm({
             required
             disabled={!configured || busy}
           />
-        </label>
+        </div>
         {mode === "signup" && (
-          <label className="field">
-            <span>
-              Display name <small>Optional</small>
-            </span>
-            <input
+          <div className="grid gap-2">
+            <Label htmlFor={`${fieldId}-name`}>
+              Display name <small className="font-normal text-muted-foreground">Optional</small>
+            </Label>
+            <Input
+              id={`${fieldId}-name`}
+              className={field}
               type="text"
               name="displayName"
               autoComplete="name"
               maxLength={80}
               disabled={!configured || busy}
             />
-          </label>
+          </div>
         )}
         {mode !== "reset" && (
-          <label className="field">
-            <span id={`${passwordId}-label`}>Password</span>
-            <span className="community-password-control">
-              <input
-                // Named by its own label text only: the label also wraps the show/hide button and the hint.
-                aria-labelledby={`${passwordId}-label`}
+          <div className="grid gap-2">
+            <Label htmlFor={passwordId}>Password</Label>
+            <div className="relative">
+              <Input
+                id={passwordId}
+                className={`${field} pr-14`}
                 aria-describedby={mode === "signup" ? `${passwordId}-hint` : undefined}
                 type={showPassword ? "text" : "password"}
                 name="password"
@@ -404,57 +423,65 @@ export function AuthForm({
                 required
                 disabled={!configured || busy}
               />
-              <button className="community-password-toggle" type="button" aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} onClick={() => setShowPassword((shown) => !shown)} disabled={!configured || busy}>
+              <Button variant="ghost" size="icon" className="absolute top-0.5 right-0.5 h-[calc(100%-4px)] w-11 text-muted-foreground" type="button" aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} onClick={() => setShowPassword((shown) => !shown)} disabled={!configured || busy}>
                 {showPassword ? <EyeSlash size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
-              </button>
-            </span>
-            {mode === "signup" && <small id={`${passwordId}-hint`}>Use at least 8 characters.</small>}
-          </label>
+              </Button>
+            </div>
+            {mode === "signup" && <small id={`${passwordId}-hint`} className="text-xs text-muted-foreground">Use at least 8 characters.</small>}
+          </div>
         )}
-        <button
-          className="btn auth-submit"
+        <Button
+          className="h-12 w-full"
           type="submit"
           disabled={!configured || busy}
         >
           {busy ? "Please wait…" : submitLabel}
-        </button>
+        </Button>
       </form>
-      <div className="auth-mode-links">
+      <div className="flex w-full flex-wrap justify-between gap-x-[18px] gap-y-2.5">
         {mode === "signin" && (
           <>
-            <button
+            <Button
+              variant="link"
+              className={modeLink}
               type="button"
               disabled={busy}
               onClick={() => changeMode("signup")}
             >
               Create an account
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="link"
+              className={modeLink}
               type="button"
               disabled={busy}
               onClick={() => changeMode("reset")}
             >
               Forgot password?
-            </button>
+            </Button>
           </>
         )}
         {mode === "signup" && (
-          <button
+          <Button
+            variant="link"
+            className={modeLink}
             type="button"
             disabled={busy}
             onClick={() => changeMode("signin")}
           >
             Already have an account? Sign in
-          </button>
+          </Button>
         )}
         {mode === "reset" && (
-          <button
+          <Button
+            variant="link"
+            className={modeLink}
             type="button"
             disabled={busy}
             onClick={() => changeMode("signin")}
           >
             Back to sign in
-          </button>
+          </Button>
         )}
       </div>
       <SiteLink className="auth-back-link" href="/account">

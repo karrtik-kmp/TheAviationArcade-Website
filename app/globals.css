@@ -133,12 +133,6 @@ body {
   line-height: 1.7;
 }
 button,
-input,
-textarea,
-select {
-  font: inherit;
-}
-button,
 a {
   touch-action: manipulation;
 }
@@ -159,6 +153,12 @@ figure {
 }
 /* Element resets sit in a layer so Tailwind utilities (and shadcn/ui parts) can override them. */
 @layer base {
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
   a {
     color: inherit;
     text-decoration: none;

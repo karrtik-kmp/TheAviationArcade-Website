@@ -217,7 +217,7 @@ try {
           await page.evaluate(() => document.fonts.ready);
           const layout = await page.evaluate(() => {
             const form = document.querySelector(".community-auth-card");
-            const button = form.querySelector(".auth-submit");
+            const button = form.querySelector("button[type=submit]");
             const style = getComputedStyle(document.documentElement);
             const box = button.getBoundingClientRect();
             const card = getComputedStyle(form);

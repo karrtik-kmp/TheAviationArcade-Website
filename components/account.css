@@ -191,17 +191,6 @@
   color: var(--muted);
   font-size: 14px;
 }
-.auth-setup-notice,
-.auth-message {
-  width: 100%;
-  padding: 12px 14px;
-  border-left: 3px solid var(--brass);
-  background: var(--raised);
-  font-size: 13px;
-}
-.auth-message.auth-error {
-  border-color: var(--error);
-}
 /* Sign in with Google, per Google's branding guidelines (developers.google.com/identity/branding-guidelines):
    the standard colour "G" unaltered, Roboto Medium 14/20, 40px tall, 12px side padding, 10px between mark and
    label, 1px stroke; light #FFFFFF / #747775 / #1F1F1F, dark #131314 / #8E918F / #E3E3E3; hover is an 8% state
@@ -337,43 +326,6 @@
   flex: 1;
   height: 1px;
   background: var(--line);
-}
-.auth-form {
-  display: grid;
-  gap: 16px;
-  width: 100%;
-}
-.auth-form .field {
-  gap: 7px;
-}
-.auth-form .field > span {
-  font-weight: 500;
-}
-.auth-form .field small {
-  font-size: 12px;
-  font-weight: 400;
-}
-.auth-form .auth-submit {
-  width: 100%;
-  margin-top: 2px;
-}
-.auth-mode-links {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 10px 18px;
-  width: 100%;
-}
-.auth-mode-links button {
-  min-height: 44px;
-  border: 0;
-  padding: 0;
-  background: transparent;
-  color: var(--ink);
-  font-size: 13px;
-  text-decoration: underline;
-  text-decoration-color: var(--brass);
-  text-underline-offset: 4px;
 }
 .auth-back-link {
   display: inline-flex;

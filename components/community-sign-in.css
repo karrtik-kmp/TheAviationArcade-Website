@@ -77,43 +77,6 @@
   font-size: 14px;
   line-height: 1.7;
 }
-/* The Google button keeps Google's own 40 px size (account.css); only the submit button grows. */
-.community-auth-card .auth-submit {
-  min-height: 48px;
-}
-.community-auth-card .auth-form {
-  gap: 13px;
-}
-.community-auth-card .auth-form .field {
-  gap: 5px;
-}
-.community-auth-card .field input:where(:not([type="checkbox"], [type="radio"])) {
-  min-height: 48px;
-}
-.community-password-control {
-  position: relative;
-  display: block;
-  width: 100%;
-}
-.community-password-control input {
-  padding-right: 54px !important;
-}
-.community-password-toggle {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  display: grid;
-  width: 44px;
-  height: calc(100% - 4px);
-  place-items: center;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--muted);
-}
-.community-password-toggle:hover {
-  color: var(--ink);
-}
 .community-signin-legal {
   display: flex;
   gap: 20px;
@@ -125,10 +88,6 @@
   text-decoration: underline;
   text-decoration-color: var(--line);
   text-underline-offset: 3px;
-}
-.community-auth-card .auth-mode-links button:disabled {
-  opacity: .6;
-  cursor: wait;
 }
 @media (min-width: 768px) {
   .community-signin-main { min-height: calc(100dvh - 76px); }
@@ -149,10 +108,6 @@
   .community-signin-form {
     width: min(100%, 520px);
     padding: 34px 22px 28px;
-  }
-  .community-auth-card .field input:where(:not([type="checkbox"], [type="radio"])) {
-    min-height: 48px;
-    font-size: 17px;
   }
 }
 @media (max-width: 374px) {

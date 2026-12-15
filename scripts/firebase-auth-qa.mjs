@@ -226,7 +226,7 @@ async function accountSnapshot() {
 async function waitForAuthReady() {
   await page.waitForFunction(
     () => {
-      const submit = document.querySelector(".auth-submit");
+      const submit = document.querySelector("form button[type=submit]");
       return submit instanceof HTMLButtonElement && !submit.disabled;
     },
     { timeout: 30000 },

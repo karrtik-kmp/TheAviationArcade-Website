@@ -19,7 +19,7 @@ page.on('console', message => { if (message.type() === 'error')
     if (!/ERR_BLOCKED_BY_CLIENT/.test(message.text()) && !message.location().url.includes('/api/featured')) errors.push(message.text()); });
 async function check(name, run) { await run(); checks.push(name); console.log('PASS ' + name); }
 async function visit(route) { const r = await page.goto(origin + route, { waitUntil: 'domcontentloaded', timeout: 60000 }); assert.equal(r.status(), 200, route); await page.locator('h1').waitFor(); await page.evaluate(() => document.fonts.ready); if (route === '/sign-in')
-    await page.waitForFunction(() => { const input = document.querySelector('input[name=email]'); return input && !input.disabled; }, { timeout: 30000 }); await page.locator('a.account-signin, .account-trigger, .account-error, .auth-mode-links').first().waitFor({ timeout: 30000 }).catch(() => { }); }
+    await page.waitForFunction(() => { const input = document.querySelector('input[name=email]'); return input && !input.disabled; }, { timeout: 30000 }); await page.locator('a.account-signin, .account-trigger, .account-error, form button[type=submit]').first().waitFor({ timeout: 30000 }).catch(() => { }); }
 function contrast(a, b) { const lum = s => s.match(/[\d.]+/g).slice(0, 3).map(Number).map(x => x / 255).map(x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4).reduce((sum, x, i) => sum + x * [.2126, .7152, .0722][i], 0); const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }
 try {
     for (const theme of ['dark', 'light']) {
