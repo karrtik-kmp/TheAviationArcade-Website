@@ -67,7 +67,7 @@ export function ContactForm() {
         </Field>
         <Field>
           <label htmlFor="contact-email">Email (required)</label>
-          <input {...props("email")} type="email" autoComplete="email" defaultValue={state.values.email} />
+          <input {...props("email")} type="email" autoComplete="email" spellCheck={false} defaultValue={state.values.email} />
           {error("email")}
         </Field>
         <Field>

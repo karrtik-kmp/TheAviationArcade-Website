@@ -1771,7 +1771,11 @@ button:active,
 #legal-policy .policy_embed_div .accordion-content {
   padding: 4px 16px 16px 32px;
 }
+/* The policy HTML is injected by the embed, so its tables scroll themselves on narrow screens. */
 #legal-policy .policy_embed_div table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
   font-size: 14px;
 }
 #legal-policy .policy_embed_div th,

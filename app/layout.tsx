@@ -1,10 +1,18 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "@/components/brand-refresh.css";
 import { Providers } from "@/components/Providers";
 import { headers } from "next/headers";
 import { sitePath } from "@/lib/paths";
 import { isIndexableHost, requestHost, SITE_DESCRIPTION, SITE_NAME, siteOrigin } from "@/lib/seo";
+
+// Browser chrome colour: the light and dark --surface tokens in app/globals.css.
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#fff9ee" },
+    { media: "(prefers-color-scheme: dark)", color: "#071724" },
+  ],
+};
 
 /** Per request: only the production apex is indexable; every other host sends noindex (fail closed). */
 export async function generateMetadata(): Promise<Metadata> {

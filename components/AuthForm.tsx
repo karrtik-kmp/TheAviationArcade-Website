@@ -363,6 +363,7 @@ export function AuthForm({
           <input
             type="email"
             name="email"
+            spellCheck={false}
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             autoComplete="email"
