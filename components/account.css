@@ -122,7 +122,7 @@
   border-radius: 0 !important;
 }
 .account-page {
-  width: min(100% - 48px, 1040px);
+  max-width: min(100% - 48px, 1040px);
   margin: auto;
   padding: 60px 0 88px;
 }
@@ -404,7 +404,7 @@
     overflow: hidden;
   }
   .account-page {
-    width: min(100% - 32px, 1040px);
+    max-width: min(100% - 32px, 1040px);
     padding: 42px 0 64px;
   }
   .account-hero {
