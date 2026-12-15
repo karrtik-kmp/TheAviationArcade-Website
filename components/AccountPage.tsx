@@ -24,7 +24,7 @@ import { ForumStanding } from "@/components/ForumStanding";
 import { useAdminWorkspaceUrl } from "@/components/AdminWorkspaceLink";
 import { getFirebaseClient, syncFirebaseSession } from "@/lib/firebase-client";
 import { sendEmailVerification } from "firebase/auth";
-import type { AccountView } from "@/lib/account-view";
+import { fencedSection, type AccountSection, type AccountView } from "@/lib/account-view";
 
 type AccountPageProps = {
   view: AccountView | null;
@@ -38,18 +38,18 @@ type AccountPageProps = {
  * Server-rendered sections are shown only for the account AccountSession confirmed (account-change fence). A mismatch,
  * such as a sign-in in another tab, shows "Checking…" and asks the server for a fresh render once per account.
  */
-function useFencedSection<T>(view: AccountView | null, sessionKey: string | null, pick: (view: AccountView) => T | undefined) {
+function useFencedSection<K extends AccountSection>(view: AccountView | null, sessionKey: string | null, name: K) {
   const router = useRouter();
-  const matches = view !== null && view.sessionKey === sessionKey;
+  const { section, refresh } = fencedSection(view, sessionKey, name);
   useEffect(() => {
-    if (!matches) router.refresh();
-  }, [matches, sessionKey, router]);
-  return matches ? pick(view) : undefined;
+    if (refresh) router.refresh();
+  }, [refresh, sessionKey, router]);
+  return section;
 }
 
 /** The member's Pass status. Hidden when the website has no backend; no purchase here (Stripe is not built). */
 function PassSection({ view, sessionKey }: { view: AccountView | null; sessionKey: string | null }) {
-  const pass = useFencedSection(view, sessionKey, (v) => v.pass);
+  const pass = useFencedSection(view, sessionKey, "pass");
   if (pass?.status === "hidden") return null;
   const until = pass?.status === "ok" && pass.data.firstClassPass && pass.data.firstClassUntil ? new Date(pass.data.firstClassUntil) : null;
   return (
@@ -72,7 +72,7 @@ function PassSection({ view, sessionKey }: { view: AccountView | null; sessionKe
 }
 
 function ForumSection({ view, sessionKey }: { view: AccountView | null; sessionKey: string | null }) {
-  const forum = useFencedSection(view, sessionKey, (v) => v.forum);
+  const forum = useFencedSection(view, sessionKey, "forum");
   return forum?.status === "hidden" ? null : <ForumStanding forum={forum} sessionKey={sessionKey} />;
 }
 

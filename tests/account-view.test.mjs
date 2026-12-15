@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { accountView, accountViewSchema, parseInclude } from "../lib/account-view.ts";
+import { accountView, accountViewSchema, fencedSection, parseInclude } from "../lib/account-view.ts";
 import { backendClient } from "../lib/request/backend.ts";
 import { Bearer } from "../lib/request/principal.ts";
 
@@ -67,4 +67,13 @@ test("backend answers map as the Backend review set them (contract 0.63.0)", asy
     const view = await accountView(member, both, backend({ "/v1/me/entitlements": err(status, code), "/v1/me/forum/standing": err(status, code) }));
     assert.deepEqual([view.pass, view.forum], [{ status: "unavailable" }, { status: "unavailable" }], `${status}`);
   }
+});
+
+test("the page shows a section only for the confirmed account, and unavailable when sign-in could not be checked", async () => {
+  // No view: show unavailable at once, never a refresh that would loop on "Checking…".
+  assert.deepEqual(fencedSection(null, "key-1", "pass"), { section: { status: "unavailable" }, refresh: false });
+  const view = await accountView(member, ["pass"], () => null);
+  assert.deepEqual(fencedSection(view, "key-1", "pass"), { section: { status: "hidden" }, refresh: false });
+  // Another account: show nothing yet and refresh.
+  assert.deepEqual(fencedSection(view, "key-2", "pass"), { section: undefined, refresh: true });
 });

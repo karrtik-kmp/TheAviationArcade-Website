@@ -96,3 +96,17 @@ export async function accountView(
     ...Object.fromEntries(sections),
   });
 }
+
+/**
+ * Which server-rendered section to show for the account the browser confirmed. No view (sign-in could not be checked)
+ * shows `unavailable`; a view for another account shows nothing yet (undefined, "Checking…") and asks for a refresh.
+ */
+export function fencedSection<K extends AccountSection>(
+  view: AccountView | null,
+  sessionKey: string | null,
+  name: K,
+): { section: AccountView[K] | typeof unavailable; refresh: boolean } {
+  if (view === null) return { section: unavailable, refresh: false };
+  if (view.sessionKey !== sessionKey) return { section: undefined, refresh: true };
+  return { section: view[name], refresh: false };
+}
