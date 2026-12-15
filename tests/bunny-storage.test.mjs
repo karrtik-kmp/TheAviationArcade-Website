@@ -160,3 +160,17 @@ test("object keys reject path traversal, controls, and backslashes", async () =>
 
   await storage.get("photos/100%/café.jpg");
 });
+
+test("a photo download is not cut off by the 15 s header limit, only by its own 60 s limit", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let signal;
+  const storage = storageWith(async (request) => {
+    signal = request.signal;
+    return new Response(new Uint8Array([1]), { status: 200 });
+  });
+  await storage.get("photos/slow.jpg");
+  t.mock.timers.tick(15_001);
+  assert.equal(signal.aborted, false, "still streaming after 15 s");
+  t.mock.timers.tick(45_000);
+  assert.equal(signal.aborted, true, "cut off after 60 s");
+});

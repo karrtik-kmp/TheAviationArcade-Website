@@ -3,6 +3,7 @@ import type { PhotoStorage } from "./photo-storage.ts";
 
 const ALLOWED_REGIONS = new Set(["de", "ny", "la", "sg", "syd", "uk", "se", "jh"]);
 const REQUEST_TIMEOUT_MS = 15_000;
+const DOWNLOAD_TIMEOUT_MS = 60_000;
 
 export interface BunnyStorageConfig {
   zone: string;
@@ -98,12 +99,22 @@ export class BunnyPhotoStorage implements PhotoStorage {
   }
 
   async get(key: string): Promise<{ body: ReadableStream<Uint8Array> } | null> {
+    // The 15 s limit covers the answer's headers only; the photo itself then gets its own, longer limit.
+    const aborter = new AbortController();
+    let timer = setTimeout(() => aborter.abort(), REQUEST_TIMEOUT_MS);
     const request = new Request(this.objectUrl(key), {
       method: "GET",
       redirect: "manual",
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      signal: aborter.signal,
     });
-    const response = await this.fetcher(await this.client.sign(request, requestOptions(request)));
+    let response: Response;
+    try {
+      response = await this.fetcher(await this.client.sign(request, requestOptions(request)));
+    } finally {
+      clearTimeout(timer);
+    }
+    timer = setTimeout(() => aborter.abort(), DOWNLOAD_TIMEOUT_MS);
+    (timer as { unref?: () => void }).unref?.(); // a finished download must not keep the process alive
     if (response.status === 404) {
       await cancelResponseBody(response);
       return null;
