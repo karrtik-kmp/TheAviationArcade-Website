@@ -6,6 +6,8 @@ import { setting } from "@/lib/settings";
 import { backendAs } from "@/lib/request/worker";
 
 export const dynamic = "force-dynamic";
+// Private: never indexed, on any host.
+export const metadata = { title: "My account", robots: { index: false, follow: false } };
 
 type PageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

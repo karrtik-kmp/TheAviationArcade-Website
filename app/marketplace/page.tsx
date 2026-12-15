@@ -9,7 +9,7 @@ import { pageMetadata, SITE_DESCRIPTION } from "@/lib/seo";
 export const dynamic = "force-dynamic";
 const FEATURED_MAX = 6;
 // The page has no copy beyond its heading and disclosure, so the root description stands.
-export const metadata = pageMetadata({ title: "Aviation Marketplace", description: SITE_DESCRIPTION });
+export const metadata = pageMetadata({ title: "Aviation Marketplace", description: SITE_DESCRIPTION, path: "/marketplace" });
 
 /**
  * Featured row (staff-marked products; the backend lists them first), then the category menu: categories with

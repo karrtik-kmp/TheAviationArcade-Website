@@ -6,7 +6,8 @@ import { excerpt, isIndexableHost, pageMetadata, requestHost, robotsText, sitema
 test("the apex host is allowed and points at the sitemap", () => {
   const text = robotsText("playairplanegames.com");
   assert.match(text, /^Allow: \/$/m);
-  assert.doesNotMatch(text, /Disallow: \//);
+  assert.doesNotMatch(text, /^Disallow: \/$/m);
+  assert.match(text, /^Disallow: \/api\/$/m);
   assert.match(text, /^Sitemap: https:\/\/playairplanegames\.com\/sitemap\.xml$/m);
 });
 
@@ -33,6 +34,8 @@ test("the sitemap lists public pages on the apex and leaves private ones out", (
 
 test("pageMetadata sets the page's own Open Graph and Twitter title and description, keeping siteName and the share image", () => {
   const m = pageMetadata({ title: "FAQ", description: "Own copy." });
+  assert.equal(m.alternates, undefined);
+  assert.equal(m.openGraph.url, undefined);
   assert.equal(m.title, "FAQ");
   assert.equal(m.description, "Own copy.");
   assert.equal(m.openGraph.title, "FAQ");
@@ -58,4 +61,15 @@ test("the information slugs match app/[page]", () => {
   const src = readFileSync(new URL("../app/[page]/page.tsx", import.meta.url), "utf8");
   for (const p of sitemapPaths().filter((p) => ["/get-the-app", "/about", "/how-to-play"].includes(p)))
     assert.ok(src.includes(`${/^\/[a-z]+$/.test(p) ? p.slice(1) : `"${p.slice(1)}"`}: {`), p);
+});
+
+test("pageMetadata with a path sets the canonical URL and og:url to that path", () => {
+  const m = pageMetadata({ title: "FAQ", description: "Own copy.", path: "/faq" });
+  assert.deepEqual(m.alternates, { canonical: "/faq" });
+  assert.equal(m.openGraph.url, "/faq");
+});
+
+test("private pages are never indexed", () => {
+  for (const f of ["account/page.tsx", "sign-in/page.tsx", "sign-out/page.tsx", "play/(area)/page.tsx"])
+    assert.match(readFileSync(new URL(`../app/${f}`, import.meta.url), "utf8"), /robots: \{ index: false, follow: false \}/, f);
 });

@@ -5,7 +5,7 @@ import { progressSource } from "@/lib/progress/worker";
 import { rankName, type ProgressState } from "@/lib/progress/source";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Player profile" };
+export const metadata = { title: "Player profile", robots: { index: false, follow: false } };
 
 const number = (n: number) => n.toLocaleString("en");
 

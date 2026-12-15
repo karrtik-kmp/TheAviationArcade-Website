@@ -15,6 +15,7 @@ export async function generateMetadata({
   return pageMetadata({
     title: game?.name ?? "Game not found",
     description: game?.description ?? SITE_DESCRIPTION,
+    path: game && `/games/${game.slug}`,
   });
 }
 export default async function GamePage({

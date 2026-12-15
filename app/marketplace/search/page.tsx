@@ -13,7 +13,7 @@ const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : "
 export async function generateMetadata({ searchParams }: Props) {
   const q = one((await searchParams).q).trim().slice(0, 100);
   return {
-    ...pageMetadata({ title: q ? `“${q}” · Search · Marketplace` : "Search · Marketplace", description: SITE_DESCRIPTION }),
+    ...pageMetadata({ title: q ? `“${q}” · Search · Marketplace` : "Search · Marketplace", description: SITE_DESCRIPTION, path: "/marketplace/search" }),
     robots: { index: false },
   };
 }

@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: Props) {
   const result = await load(params);
   if (result.state !== "ok") return pageMetadata({ title: "Plane of the Day", description: "One Plane. One Story. Every Day." });
   const f = result.value;
-  return pageMetadata({ title: `${f.title} · Plane of the Day`, description: excerpt(f.description) });
+  return pageMetadata({ title: `${f.title} · Plane of the Day`, description: excerpt(f.description), path: `/plane-of-the-day/${encodeURIComponent((await params).id)}` });
 }
 
 export default async function PotdDetailPage({ params }: Props) {

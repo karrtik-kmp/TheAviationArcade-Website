@@ -10,6 +10,7 @@ export const dynamic = "force-dynamic";
 export const metadata = pageMetadata({
   title: "FAQ",
   description: "Answers to the questions players and photographers ask most.",
+  path: "/faq",
 });
 
 /** FAQPage structured data from the published answers (plain text; `<` escaped so it can't close the script). */

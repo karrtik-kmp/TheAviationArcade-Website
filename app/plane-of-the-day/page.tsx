@@ -4,6 +4,7 @@ import { pageMetadata } from "@/lib/seo";
 export const metadata = pageMetadata({
   title: "Plane of the Day",
   description: "One Plane. One Story. Every Day.",
+  path: "/plane-of-the-day",
 });
 export default function PotdPage() {
   return (

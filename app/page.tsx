@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
 const homeTitle = "Airplane Games | The Aviation Arcade";
 /** Absolute title: the root layout's template would add a second "| Airplane Games" suffix. */
 export const metadata = {
-  ...pageMetadata({ title: homeTitle, description: SITE_DESCRIPTION }),
+  ...pageMetadata({ title: homeTitle, description: SITE_DESCRIPTION, path: "/" }),
   title: { absolute: homeTitle },
 };
 /** The homepage's three games and their teaser copy (client, website notes 1). */

@@ -22,6 +22,7 @@ export async function generateMetadata({ searchParams }: Props) {
   const meta = pageMetadata({
     title: "Plane of the Day archive",
     description: "Every earlier Plane of the Day. Search by aircraft, airport or photographer.",
+    path: "/plane-of-the-day/archive",
   });
   return searching(raw) ? { ...meta, robots: { index: false } } : meta;
 }

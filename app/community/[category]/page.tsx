@@ -21,7 +21,7 @@ async function load(slug: string) {
 export async function generateMetadata({ params }: Props) {
   const category = await load((await params).category);
   const name = category?.name ?? "Community";
-  return pageMetadata({ title: `${name} · Community`, description: `Topics in ${name} on the Airplane Games community.` });
+  return pageMetadata({ title: `${name} · Community`, description: `Topics in ${name} on the Airplane Games community.`, path: category && `/community/${category.slug}` });
 }
 
 /** One category's topics, newest activity first, with keyset paging (B-7). */

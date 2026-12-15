@@ -9,6 +9,7 @@ export const dynamic = "force-dynamic";
 export const metadata = pageMetadata({
   title: "Community",
   description: "Read the Airplane Games community: Aircraft Identification, Aviation Photography, Game Feedback & Help, and Announcements.",
+  path: "/community",
 });
 
 /** The forum's categories, in the order and with the names staff set (WB-COM-01). */

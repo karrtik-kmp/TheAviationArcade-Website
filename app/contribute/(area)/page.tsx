@@ -7,7 +7,7 @@ import { pageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 // The page's own heading (components/PhotographerAccess.tsx) is its description.
-export const metadata = pageMetadata({ title: "Share Your Aviation Photography", description: "Your Best Shot Deserves Some Air Time." });
+export const metadata = pageMetadata({ title: "Share Your Aviation Photography", description: "Your Best Shot Deserves Some Air Time.", path: "/contribute" });
 
 export default async function ContributePage() {
   const access = await requireArea("photographer");

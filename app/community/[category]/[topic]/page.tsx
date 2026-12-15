@@ -40,7 +40,7 @@ export async function generateMetadata({ params }: Props) {
   const { category, topic } = await params;
   const result = await loadTopic(category, topic);
   if (result.state !== "ok") return pageMetadata({ title: "Community", description: "The Airplane Games community." });
-  return pageMetadata({ title: `${result.data.title} · Community`, description: excerpt(result.data.body) });
+  return pageMetadata({ title: `${result.data.title} · Community`, description: excerpt(result.data.body), path: `/community/${category}/${topic}` });
 }
 
 type Shown = (ForumCommentPage["comments"][number] | ForumComment) & { own?: boolean };

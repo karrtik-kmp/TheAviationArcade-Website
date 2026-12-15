@@ -144,10 +144,10 @@ export async function generateMetadata({
 }) {
   const { page } = await params;
   const legal = legalPageFor(page);
-  if (legal) return pageMetadata({ title: legal.label, description: SITE_DESCRIPTION });
+  if (legal) return pageMetadata({ title: legal.label, description: SITE_DESCRIPTION, path: legal.path });
   const data = Object.hasOwn(pages, page) ? pages[page] : undefined;
   return data
-    ? pageMetadata({ title: data.title, description: data.subheading ?? paragraphs(data.intro)[0] })
+    ? pageMetadata({ title: data.title, description: data.subheading ?? paragraphs(data.intro)[0], path: `/${page}` })
     : {};
 }
 const paragraphs = (body: string | string[]) =>

@@ -25,6 +25,7 @@ export async function generateMetadata({ params }: Props) {
   return pageMetadata({
     title: found ? `${found.sub.name} · ${found.cat.name} · Marketplace` : "Not found",
     description: SITE_DESCRIPTION,
+    path: found ? `/marketplace/${found.cat.slug}/${found.sub.slug}` : undefined,
   });
 }
 

@@ -25,12 +25,15 @@ export const isIndexableHost = (host: string) => host === PRODUCTION_HOST;
  * Page metadata with its own Open Graph and Twitter title and description. Next shallow-merges `openGraph`
  * and `twitter`, so each page must repeat siteName and the share image or the root layout's are lost.
  */
-export function pageMetadata({ title, description }: { title: string; description: string }) {
+export function pageMetadata({ title, description, path }: { title: string; description: string; path?: string }) {
   const image = sitePath("/media/hero.jpg");
+  // Canonical: the app path without its query, resolved against the root layout's metadataBase. Omitted for not-found fallbacks.
+  const url = path === undefined ? undefined : sitePath(path);
   return {
     title,
     description,
-    openGraph: { type: "website" as const, siteName: SITE_NAME, title, description, images: [{ url: image }] },
+    ...(url && { alternates: { canonical: url } }),
+    openGraph: { type: "website" as const, siteName: SITE_NAME, title, description, url, images: [{ url: image }] },
     twitter: { card: "summary_large_image" as const, title, description, images: [image] },
   };
 }
@@ -72,7 +75,7 @@ export function sitemapPaths(): string[] {
 
 export function robotsText(host: string): string {
   if (!isIndexableHost(host)) return "User-agent: *\nDisallow: /\n";
-  return `User-agent: *\nAllow: /\n\nSitemap: https://${PRODUCTION_HOST}${sitePath("/sitemap.xml")}\n`;
+  return `User-agent: *\nAllow: /\nDisallow: ${sitePath("/api/")}\n\nSitemap: https://${PRODUCTION_HOST}${sitePath("/sitemap.xml")}\n`;
 }
 
 /** The sitemap exists for the apex only; its URLs are always apex URLs. */

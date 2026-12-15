@@ -7,7 +7,7 @@ import { pageMetadata } from "@/lib/seo";
 import { setting } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
-export const metadata = pageMetadata({ title: "Contact", description: "Send a message to the Airplane Games team." });
+export const metadata = pageMetadata({ title: "Contact", description: "Send a message to the Airplane Games team.", path: "/contact" });
 
 export default function ContactPage() {
   return (

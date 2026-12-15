@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 export const metadata = pageMetadata({
   title: "Aviation Community",
   description: "Aviation sites, simulators, forums, events and apps that plane people recommend.",
+  path: "/aviation-community",
 });
 
 /** The partner directory staff publish from the Admin, grouped by the client's seven categories. */

@@ -6,6 +6,7 @@ import { pageMetadata } from "@/lib/seo";
 export const metadata = pageMetadata({
   title: "The games",
   description: "Eight Games. Countless Challenges. One Aviation Obsession.",
+  path: "/games",
 });
 export default function GamesPage() {
   return (
