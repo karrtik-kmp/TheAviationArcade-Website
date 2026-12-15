@@ -1213,3 +1213,19 @@ whose every selector names one of 30 classes no website source file uses (453 li
 Verification: `npm run build` complete; on the dev server the CSS no longer has `.admin-table` and still has
 `.admin-gate`; home at desktop, and `/contribute`, `/account`, `/faq`, `/marketplace`, `/plane-of-the-day` at 375 px
 render with no horizontal scroll. **Not verified:** the admin gate pages (no route rendered one locally), light theme.
+
+## Layout boundary: Tailwind owns layout, CSS owns skin (2026-12-15)
+
+Rule in `AGENTS.md` ("Layout boundary"). Breakpoints are px in `@theme` (`md` 768, `lg` 901), so `max-md:`/`max-lg:`
+match the old `max-width: 767px`/`900px` rules; outliers 899/699/380 were aligned to 900/767/374. The legacy
+`.field`/`.form-grid`/`.actions`/`.section` layout sits in `@layer components` so utilities override it.
+`components/layout/primitives.tsx` (`FormGrid`, `Field`, `Actions`) now carries Contact, the forum forms and the
+Marketplace and archive searches; the Games and FAQ searches use utilities directly. No `style={}` left (eslint
+`react/forbid-dom-props`); `tests/css-boundary.test.mjs` fails on new plain-CSS layout for the shared classes.
+Also: theme-color meta, scrolling policy tables, `…` in loading labels, spellcheck off on email inputs.
+Field gap is 8 px (was 7 px) on migrated forms. Verification: computed styles and boxes on 12 pages compared before and
+after at 375 and 1024 px (only the 1 px field gap differs); breakpoints checked at 320, 767/768 and 900/901; typecheck,
+351 tests and `npm run build` pass; lint unchanged (21 errors, 33 warnings, all predating this work).
+**Kept on the legacy classes:** `AuthForm` (5 px vs 7 px field gap per page), `MediaContribute`, `MediaSubmission`.
+**Not verified:** forum forms and `/contribute` signed in (no backend locally), the embedded policy table (embed not
+loaded locally), dark theme, 200% zoom. `components/SubmissionForm.tsx` is imported nowhere (1,244 lines).
