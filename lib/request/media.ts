@@ -101,6 +101,8 @@ const submittedHandle = z
     return handle === null || instagramHandlePattern.test(handle);
   });
 
+// Backend replies (licence, rights, version, item, image ref, detail, list) drop unknown keys rather than fail, so an
+// additive backend release doesn't turn a stored upload into a 502. What the website sends stays .strict().
 /** openapi `MediaLicence`: the licence of one file version. */
 export const mediaLicenceSchema = z
   .object({
@@ -110,8 +112,7 @@ export const mediaLicenceSchema = z
     sourceUrl: httpUrl.nullable(),
     attributionText: z.string().max(1000).nullable(),
     creditRequired: z.boolean(),
-  })
-  .strict();
+  });
 export type MediaLicence = z.infer<typeof mediaLicenceSchema>;
 
 /** openapi `MediaLicenceUpdate`: a partial edit, at least one key; `null` clears (not `creditRequired`). */
@@ -135,8 +136,7 @@ export const mediaRightsSchema = z
     statement: z.enum(mediaRightsStatements),
     statedAt: isoDate,
     statedBy: z.string().min(1).max(256).optional(),
-  })
-  .strict();
+  });
 export type MediaRights = z.infer<typeof mediaRightsSchema>;
 
 /** openapi `MediaSubmission`: the photographer's submission fields (`X-Submission`, or a v2 `PUT .../rights`). */
@@ -206,8 +206,7 @@ export const mediaItemSubmissionSchema = z
     manufacturer: storedAircraft,
     model: storedAircraft,
     variant: storedAircraft,
-  })
-  .strict();
+  });
 export type MediaItemSubmission = z.infer<typeof mediaItemSubmissionSchema>;
 
 export const mediaReviewDecisions = ["changes_requested", "declined"] as const;
@@ -219,8 +218,7 @@ export const mediaReviewSchema = z
     version: positive,
     decidedAt: isoDate,
     decidedBy: z.string().min(1).max(256).optional(),
-  })
-  .strict();
+  });
 export type MediaReview = z.infer<typeof mediaReviewSchema>;
 
 /** openapi `MediaVersion`. */
@@ -241,8 +239,7 @@ export const mediaVersionSchema = z
     rights: mediaRightsSchema.nullable(),
     publishedAt: isoDate.nullable(),
     createdAt: isoDate,
-  })
-  .strict();
+  });
 export type MediaVersion = z.infer<typeof mediaVersionSchema>;
 
 /** openapi `MediaItem`. `owner` is present only for admin callers. */
@@ -259,8 +256,7 @@ export const mediaItemSchema = z
     owner: z.string().min(1).max(256).optional(),
     createdAt: isoDate,
     updatedAt: isoDate,
-  })
-  .strict();
+  });
 export type MediaItem = z.infer<typeof mediaItemSchema>;
 
 const imageRefBase = {
@@ -285,25 +281,23 @@ const httpsUrl = z
 
 /** openapi `ImageRef`: a signed https link with its expiry, or both null with `reason: cdn_not_configured`. */
 export const imageRefSchema = z.union([
-  z.object({ ...imageRefBase, url: httpsUrl, expiresAt: isoDate, reason: z.null() }).strict(),
+  z.object({ ...imageRefBase, url: httpsUrl, expiresAt: isoDate, reason: z.null() }),
   z
-    .object({ ...imageRefBase, url: z.null(), expiresAt: z.null(), reason: z.literal("cdn_not_configured") })
-    .strict(),
+    .object({ ...imageRefBase, url: z.null(), expiresAt: z.null(), reason: z.literal("cdn_not_configured") }),
 ]);
 export type ImageRef = z.infer<typeof imageRefSchema>;
 
 /** openapi `MediaDetail`. */
 export const mediaDetailSchema = z
-  .object({ item: mediaItemSchema, versions: z.array(mediaVersionSchema), preview: imageRefSchema })
-  .strict();
+  .object({ item: mediaItemSchema, versions: z.array(mediaVersionSchema), preview: imageRefSchema });
 export type MediaDetail = z.infer<typeof mediaDetailSchema>;
 
 /** openapi `MediaList`. */
-export const mediaListSchema = z.object({ items: z.array(mediaItemSchema), nextCursor: z.string().nullable() }).strict();
+export const mediaListSchema = z.object({ items: z.array(mediaItemSchema), nextCursor: z.string().nullable() });
 export type MediaList = z.infer<typeof mediaListSchema>;
 
 /** openapi `MediaImages`. */
-export const mediaImagesSchema = z.object({ images: z.array(imageRefSchema).max(50) }).strict();
+export const mediaImagesSchema = z.object({ images: z.array(imageRefSchema).max(50) });
 export type MediaImages = z.infer<typeof mediaImagesSchema>;
 
 const fence = z.number().int().min(1).max(2147483647);

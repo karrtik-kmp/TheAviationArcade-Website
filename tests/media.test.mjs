@@ -144,7 +144,8 @@ test("ImageRef has two branches in the contract and the schema accepts exactly t
   assert.equal(parse({ ...noCdn, url: "https://cdn.example.com/x" }), false);
   assert.equal(parse({ ...noCdn, reason: "other" }), false);
   assert.equal(parse({ ...withUrl, reason: "cdn_not_configured" }), false);
-  assert.equal(parse({ ...withUrl, extra: 1 }), false);
+  // A key a later backend adds is dropped, not a failure.
+  assert.deepEqual(media.imageRefSchema.parse({ ...withUrl, extra: 1 }), withUrl);
   assert.equal(parse({ ...withUrl, width: 4097 }), false);
   assert.equal(parse({ ...withUrl, sha256: "A".repeat(64) }), false);
   assert.equal(parse({ ...withUrl, mediaId: "med-01" }), false);
@@ -155,7 +156,7 @@ test("MediaItem, versions and licences are checked against the contract limits",
   assert.equal(parse(item), true, "owner is optional");
   assert.equal(parse({ ...item, owner: "firebase:p:u" }), true);
   assert.equal(parse({ ...item, owner: "" }), false);
-  assert.equal(parse({ ...item, extra: 1 }), false);
+  assert.deepEqual(media.mediaItemSchema.parse({ ...item, extra: 1, draft: { ...version, extra: 2 } }), item);
   assert.equal(parse({ ...item, state: "deleted" }), false);
   assert.equal(parse({ ...item, id: "med-0" }), false);
   assert.equal(parse({ ...item, id: "med-1234567890123456" }), false, "16 digits");
@@ -578,7 +579,6 @@ test("429 and storage outages keep Retry-After in the header and the body", asyn
 
 test("answers off the contract are 502 BACKEND_CONTRACT, including a non-https image link", async () => {
   for (const [path, answer] of [
-    ["media", { items: [{ ...item, extra: 1 }], nextCursor: null }],
     ["media", { items: [] }],
     ["media/med-1", { ...detailAnswer, preview: { ...withUrl, url: "javascript:alert(1)" } }],
     ["media/med-1", { ...detailAnswer, preview: { ...withUrl, url: "http://cdn.example.com/x" } }],
@@ -590,6 +590,12 @@ test("answers off the contract are 502 BACKEND_CONTRACT, including a non-https i
   }
   assert.equal((await mediaHarness({ reply: () => detailAnswer }).call("GET", "media/med-1")).status, 200);
   assert.equal((await mediaHarness({ reply: () => ({ ...detailAnswer, preview: withUrl }) }).call("GET", "media/med-1")).status, 200);
+  // An additive backend release: the stored upload is still a 201, and the unknown key is not passed on.
+  const newer = await mediaHarness({ reply: () => ({ ...item, extra: 1 }) }).call("POST", "media", upload());
+  assert.equal(newer.status, 201);
+  assert.equal("extra" in newer.body, false);
+  const newerList = await mediaHarness({ reply: () => ({ items: [{ ...item, extra: 1 }], nextCursor: null }) }).call("GET", "media");
+  assert.deepEqual([newerList.status, "extra" in newerList.body.items[0]], [200, false]);
   const badUpload = await mediaHarness({ reply: () => ({ ...item, state: "deleted" }) }).call("POST", "media", upload());
   assert.equal(badUpload.status, 502);
   const oddStatus = await mediaHarness({ reply: () => ({ __status: 202, body: item }) }).call("POST", "media", upload());
