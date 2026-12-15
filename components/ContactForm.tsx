@@ -2,7 +2,13 @@
 import { useActionState, useEffect, useRef } from "react";
 import { submitContact, type ContactState } from "@/app/contact/actions";
 import { CONTACT_CATEGORIES, type ContactField } from "@/lib/contact";
-import { Actions, Field, FormGrid } from "@/components/layout/primitives";
+import { Actions, FormGrid } from "@/components/layout/primitives";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Textarea } from "@/components/ui/textarea";
 
 const initial: ContactState = {
   status: "idle",
@@ -10,6 +16,9 @@ const initial: ContactState = {
   errors: {},
 };
 const labels: Record<ContactField, string> = { name: "Name", email: "Email", subject: "Subject", category: "Category", message: "Message" };
+/** Label, control and error stacked; 48 px controls like the site's other forms. The select's wrapper is w-fit. */
+const field = "grid content-start gap-2 *:data-[slot=native-select-wrapper]:w-full";
+const control = "h-12";
 
 export function ContactForm() {
   const [state, action, pending] = useActionState(submitContact, initial);
@@ -27,79 +36,81 @@ export function ContactForm() {
   });
   const error = (f: ContactField) =>
     state.errors[f] && (
-      <span className="field-error" id={`contact-${f}-error`}>
+      <span className="text-[13px] text-destructive" id={`contact-${f}-error`}>
         {state.errors[f]}
       </span>
     );
   return (
     <form key={state.at ?? 0} action={action} noValidate>
-      <div ref={alertRef} tabIndex={-1}>
+      <div ref={alertRef} tabIndex={-1} className="mb-5 empty:mb-0">
         {state.status === "sent" && (
-          <p className="notice success" role="status">
-            Thank you. Your message has been sent.
-          </p>
+          <Alert role="status" className="border-success text-success">
+            <AlertDescription className="text-success">Thank you. Your message has been sent.</AlertDescription>
+          </Alert>
         )}
         {state.status === "error" && (
-          <div className="notice error" role="alert">
-            {state.message && <p>{state.message}</p>}
-            {failed.length > 0 && (
-              <>
-                <p>Please fix the following:</p>
-                <ul>
-                  {failed.map((f) => (
-                    <li key={f}>
-                      <a href={`#contact-${f}`}>
-                        {labels[f]}: {state.errors[f]}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-          </div>
+          <Alert variant="destructive" className="border-destructive">
+            <AlertDescription>
+              {state.message && <div>{state.message}</div>}
+              {failed.length > 0 && (
+                <>
+                  <div>Please fix the following:</div>
+                  <ul className="ml-5 list-disc">
+                    {failed.map((f) => (
+                      <li key={f}>
+                        <a className="underline underline-offset-4" href={`#contact-${f}`}>
+                          {labels[f]}: {state.errors[f]}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </AlertDescription>
+          </Alert>
         )}
       </div>
       <FormGrid>
-        <Field>
-          <label htmlFor="contact-name">Name (required)</label>
-          <input {...props("name")} type="text" autoComplete="name" defaultValue={state.values.name} />
+        <div className={field}>
+          <Label htmlFor="contact-name">Name (required)</Label>
+          <Input {...props("name")} className={control} type="text" autoComplete="name" defaultValue={state.values.name} />
           {error("name")}
-        </Field>
-        <Field>
-          <label htmlFor="contact-email">Email (required)</label>
-          <input {...props("email")} type="email" autoComplete="email" spellCheck={false} defaultValue={state.values.email} />
+        </div>
+        <div className={field}>
+          <Label htmlFor="contact-email">Email (required)</Label>
+          <Input {...props("email")} className={control} type="email" autoComplete="email" spellCheck={false} defaultValue={state.values.email} />
           {error("email")}
-        </Field>
-        <Field>
-          <label htmlFor="contact-subject">Subject (required)</label>
-          <input {...props("subject")} type="text" defaultValue={state.values.subject} />
+        </div>
+        <div className={field}>
+          <Label htmlFor="contact-subject">Subject (required)</Label>
+          <Input {...props("subject")} className={control} type="text" defaultValue={state.values.subject} />
           {error("subject")}
-        </Field>
-        <Field>
-          <label htmlFor="contact-category">Category (required)</label>
-          <select {...props("category")} defaultValue={state.values.category}>
+        </div>
+        <div className={field}>
+          <Label htmlFor="contact-category">Category (required)</Label>
+          <NativeSelect {...props("category")} className={`${control} text-base md:text-sm`} defaultValue={state.values.category}>
             {CONTACT_CATEGORIES.map(([id, label]) => (
-              <option key={id} value={id}>
+              <NativeSelectOption key={id} value={id}>
                 {label}
-              </option>
+              </NativeSelectOption>
             ))}
-          </select>
+          </NativeSelect>
           {error("category")}
-        </Field>
-        <Field full>
-          <label htmlFor="contact-message">Message (required, 10 to 3000 characters)</label>
-          <textarea {...props("message")} rows={8} defaultValue={state.values.message} />
+        </div>
+        <div className={`${field} col-span-full`}>
+          <Label htmlFor="contact-message">Message (required, 10 to 3000 characters)</Label>
+          <Textarea {...props("message")} className="field-sizing-fixed" rows={8} defaultValue={state.values.message} />
           {error("message")}
-        </Field>
+        </div>
         <div className="contact-trap" aria-hidden="true">
           <label htmlFor="contact-website">Leave this empty</label>
           <input id="contact-website" name="website" type="text" tabIndex={-1} autoComplete="off" defaultValue="" />
         </div>
       </FormGrid>
       <Actions>
-        <button className="btn" type="submit" disabled={pending}>
+        <Button className="h-12 px-[22px]" type="submit" disabled={pending}>
           {pending ? "Sending…" : "Send message"}
-        </button>
+        </Button>
       </Actions>
     </form>
   );

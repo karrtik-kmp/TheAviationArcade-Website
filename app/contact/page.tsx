@@ -1,4 +1,5 @@
 import { ContactForm } from "@/components/ContactForm";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { PublicShell } from "@/components/PublicShell";
 import { CONTACT_UNAVAILABLE } from "@/lib/contact";
 import { sitePath } from "@/lib/paths";
@@ -28,7 +29,15 @@ export default function ContactPage() {
             fetchPriority="high"
           />
         </header>
-        <div className="wrap prose">{setting("GAME_API_BASE_URL") ? <ContactForm /> : <p className="notice">{CONTACT_UNAVAILABLE}</p>}</div>
+        <div className="wrap prose">
+          {setting("GAME_API_BASE_URL") ? (
+            <ContactForm />
+          ) : (
+            <Alert role={undefined}>
+              <AlertDescription>{CONTACT_UNAVAILABLE}</AlertDescription>
+            </Alert>
+          )}
+        </div>
       </main>
     </PublicShell>
   );
