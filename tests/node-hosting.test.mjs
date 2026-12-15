@@ -19,7 +19,7 @@ function sources(dir) {
 }
 
 test("app code never imports cloudflare:workers or the retired #runtime alias", () => {
-  const offenders = ["app", "lib", "components", "db"]
+  const offenders = ["app", "lib", "components"]
     .flatMap(sources)
     .concat(["proxy.ts", "vite.config.ts"])
     .filter((file) => /["'](cloudflare:workers|#runtime)["']/.test(read(file)));

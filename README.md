@@ -295,6 +295,5 @@ see [Bunny setup](docs/BUNNY_STORAGE_SETUP.md)). `npm run bunny:check` runs a pr
 
 Cloudflare Workers is retired as a deployment target: the Worker adapter, the Cloudflare Vite plugin and the
 deploy scripts are gone. The old Cloudflare prototype stays up as last deployed until it is switched off;
-[Cloudflare setup](docs/CLOUDFLARE_SETUP.md) is kept as history. Moving old D1 photo proposals into the game
-backend's media store is a read-only export that still uses Wrangler (`npm run media:export`); operator steps
-are in [Migrating D1 proposals](docs/MEDIA_PLAN.md#migrating-d1-proposals-operator).
+[Cloudflare setup](docs/CLOUDFLARE_SETUP.md) is kept as history. The D1 code and its export were removed on
+2026-12-15: the live D1 held only the two demo sample proposals, so nothing was moved (user ruling: archive only).

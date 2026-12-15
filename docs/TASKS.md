@@ -1269,3 +1269,17 @@ loaded locally), dark theme, 200% zoom. `components/SubmissionForm.tsx` is impor
   are shared with the Admin copy, so they're deleted only if both repos agree).
 - Verified: typecheck, `npm test` 371/371, lint unchanged (21 errors, 25 warnings, all older), `npm run build`.
   Not verified: real uploads, sign-in or the topic page in a browser.
+
+## D1 archived and its code removed (2026-12-15)
+
+- [x] User ruling: archive only. The old D1 photos are owned by accounts in the retired Firebase project and can't be
+  reassigned, so they are not imported.
+- [x] `npm run media:export -- --remote` ran read-only against live D1. The database held only the two demo sample
+  proposals (`demo-submission-aircraft`, `demo-submission-atc`), so the bundle is empty; `--verify` found no drift. The
+  bundle is under git-ignored `outputs/media-export/20261215T125846Z` (no photos).
+- [x] Deleted (audit finding 14): `lib/server.ts`, `lib/submissions/`, `lib/d1/`, `lib/demo-samples.ts`, `db/`, `drizzle/`,
+  `drizzle.config.ts`, `limitedForm`, the export script and `scripts/media-export/`, their tests, the `media:export` and
+  `db:generate` scripts and the `drizzle-orm`/`drizzle-kit` packages.
+- Kept: the D1 database itself and Bunny `submissions/` in Cloudflare (deleting them needs the user's yes);
+  `wrangler`, still referenced by `scripts/tool-environment.mjs`.
+- Verified: typecheck, `npm test` 297/297, `npm run build`, lint unchanged (21 errors, all older).

@@ -18,7 +18,7 @@ type PublicCtx = RouteContext<"public">;
 /**
  * Photographer submissions are stored in the backend and Bunny, not this website's database
  * (PROJECT_STATE 11-04, D-2 amended). The old proposal routes take nothing and show nothing, in every
- * mode. Existing proposals reach the backend through `npm run media:export`, not through these routes.
+ * mode. The old D1 proposals were never moved: the live D1 held only demo samples (2026-12-15).
  */
 async function submissionsClosed(): Promise<Response> {
   throw new HttpError(

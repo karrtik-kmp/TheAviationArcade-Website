@@ -56,38 +56,3 @@ export function failure(error: unknown) {
     500,
   );
 }
-export async function limitedForm(request: Request, limit: number) {
-  const reader = request.body?.getReader();
-  if (!reader)
-    throw new HttpError(400, "Choose a photograph and add its details.");
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.byteLength;
-    if (total > limit) {
-      await reader.cancel();
-      throw new HttpError(413, "Keep each photograph under 12 MB.");
-    }
-    chunks.push(value);
-  }
-  const joined = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    joined.set(chunk, offset);
-    offset += chunk.length;
-  }
-  try {
-    return await new Request(request.url, {
-      method: "POST",
-      headers: { "Content-Type": request.headers.get("content-type") ?? "" },
-      body: joined,
-    }).formData();
-  } catch {
-    throw new HttpError(
-      400,
-      "The upload could not be read. Choose your photo and try again.",
-    );
-  }
-}
