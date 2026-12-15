@@ -70,7 +70,7 @@ try {
       await page
         .getByRole("button", { name: "All games", exact: true })
         .click();
-      await page.getByRole("textbox", { name: "Search games" }).fill("zzzz");
+      await page.getByRole("searchbox", { name: "Search games" }).fill("zzzz");
       await page.getByRole("heading", { name: "No matching games" }).waitFor();
       await page.getByRole("button", { name: "Clear filters" }).click();
       assert.equal(await page.locator(".game-card").count(), 8);

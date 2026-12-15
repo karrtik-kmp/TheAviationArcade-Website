@@ -58,7 +58,7 @@ try {
             assert.ok(contrast(c.fg, c.bg) >= 4.5, JSON.stringify(c));
         } });
     }
-    await check('Catalog filters, empty state and reset', async () => { await visit('/games'); await page.getByRole('button', { name: 'Matching', exact: true }).click(); assert.equal(await page.locator('.game-card').count(), 2); await page.getByRole('textbox', { name: 'Search games' }).fill('zzzz'); await page.getByRole('heading', { name: 'No matching games' }).waitFor(); await page.getByRole('button', { name: 'Clear filters' }).click(); assert.equal(await page.locator('.game-card').count(), 8); });
+    await check('Catalog filters, empty state and reset', async () => { await visit('/games'); await page.getByRole('button', { name: 'Matching', exact: true }).click(); assert.equal(await page.locator('.game-card').count(), 2); await page.getByRole('searchbox', { name: 'Search games' }).fill('zzzz'); await page.getByRole('heading', { name: 'No matching games' }).waitFor(); await page.getByRole('button', { name: 'Clear filters' }).click(); assert.equal(await page.locator('.game-card').count(), 8); });
     await check('Keyboard form-mode transitions focus the new heading', async () => { await visit('/sign-in'); for (const name of ['Create an account', 'Already have an account? Sign in', 'Forgot password?', 'Back to sign in']) {
         const button = page.getByRole('button', { name, exact: true });
         await button.focus();
