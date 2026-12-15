@@ -47,14 +47,14 @@ const calls = track(staff);
 // seedy@sites.test is staff through MOCK_ADMIN_EMAILS in the demo-preview profile.
 await signIn(staff, "/sign-in?return_to=%2Faccount", "seedy@sites.test");
 await staff.waitForURL((url) => url.pathname === "/account", { timeout: 30000 });
-await staff.locator(".account-profile-panel").waitFor({ timeout: 30000 });
+await staff.locator("#account-profile").waitFor({ timeout: 30000 });
 await staff.waitForLoadState("networkidle");
 // Anything that remounts the signed-in panel or shows the checking / signed-out state is recorded here.
 await staff.evaluate(() => {
   window.__blanked = false;
-  document.querySelector(".account-profile-panel").dataset.probe = "kept";
+  document.querySelector("#account-profile").dataset.probe = "kept";
   const blank = () =>
-    [...document.querySelectorAll("main .account-panel")].some((panel) =>
+    [...document.querySelectorAll("main [data-slot=card]")].some((panel) =>
       /Checking your account|Sign in to continue|Account status unavailable/.test(panel.textContent || ""));
   new MutationObserver(() => {
     if (blank()) window.__blanked = true;
@@ -62,7 +62,7 @@ await staff.evaluate(() => {
 });
 const probe = () => staff.evaluate(() => ({
   blanked: window.__blanked,
-  kept: document.querySelector(".account-profile-panel")?.dataset.probe === "kept",
+  kept: document.querySelector("#account-profile")?.dataset.probe === "kept",
 }));
 calls.take();
 
@@ -112,7 +112,7 @@ await check("signing out in another tab clears the signed-in page immediately", 
   const other = await context.newPage();
   await other.goto(origin + "/sign-out", { waitUntil: "domcontentloaded" });
   await staff.getByRole("heading", { name: "Sign in to continue", exact: true }).waitFor({ timeout: 15000 });
-  assert.equal(await staff.locator(".account-profile-panel").count(), 0);
+  assert.equal(await staff.locator("#account-profile").count(), 0);
   await other.close();
 });
 

@@ -1,6 +1,8 @@
 "use client";
 import { AppealForm, CallsignForm } from "@/components/ForumForms";
 import { SiteLink } from "@/components/SiteLink";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { AccountForumSection } from "@/lib/account-view";
 import type { ForumAppeal } from "@/lib/forum";
 
@@ -21,13 +23,18 @@ export function ForumStanding({ forum, sessionKey }: { forum: AccountForumSectio
   const standing = forum?.status === "ok" ? forum.data : forum ? "unavailable" : null;
   const session = sessionKey ?? "";
   return (
-    <section className="account-panel" id="community" aria-labelledby="community-heading">
-      <span className="eyebrow">Community</span>
-      <h2 id="community-heading">Your community standing</h2>
+    <Card role="region" className="w-full max-w-[700px]" id="community" aria-labelledby="community-heading">
+      <CardHeader>
+        <span className="eyebrow">Community</span>
+        <CardTitle>
+          <h2 id="community-heading" className="text-[clamp(30px,4vw,42px)]">Your community standing</h2>
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="grid gap-3.5 text-sm text-muted-foreground">
       {standing === null ? (
-        <p role="status">Checking your community standing…</p>
+        <CardDescription role="status">Checking your community standing…</CardDescription>
       ) : standing === "unavailable" ? (
-        <p role="status">Community standing unavailable right now.</p>
+        <CardDescription role="status">Community standing unavailable right now.</CardDescription>
       ) : (
         <>
           <p role="status">
@@ -58,29 +65,33 @@ export function ForumStanding({ forum, sessionKey }: { forum: AccountForumSectio
           )}
           {standing.pendingComment && <p>One of your comments is waiting for approval.</p>}
           {standing.sanction && (
-            <div className="forum-panel">
-              <h3>{standing.sanction.kind === "ban" ? "Ban" : "Suspension"}</h3>
-              <p>Reason: {standing.sanction.reason}</p>
-              <p>
-                From {date(standing.sanction.startsAt)}
-                {standing.sanction.endsAt ? ` until ${date(standing.sanction.endsAt)}` : ", with no end date"}.
-              </p>
-              {standing.sanction.appeal ? (
-                <AppealStatus appeal={standing.sanction.appeal} />
-              ) : (
-                <AppealForm target={{ sanctionId: standing.sanction.id }} session={session} />
-              )}
-            </div>
+            <Alert role={undefined}>
+              <AlertTitle>
+                <h3 className="text-2xl">{standing.sanction.kind === "ban" ? "Ban" : "Suspension"}</h3>
+              </AlertTitle>
+              <AlertDescription>
+                <p>Reason: {standing.sanction.reason}</p>
+                <p>
+                  From {date(standing.sanction.startsAt)}
+                  {standing.sanction.endsAt ? ` until ${date(standing.sanction.endsAt)}` : ", with no end date"}.
+                </p>
+                {standing.sanction.appeal ? (
+                  <AppealStatus appeal={standing.sanction.appeal} />
+                ) : (
+                  <AppealForm target={{ sanctionId: standing.sanction.id }} session={session} />
+                )}
+              </AlertDescription>
+            </Alert>
           )}
           {standing.removedComments.length > 0 && (
             <>
-              <h3>Removed comments</h3>
-              <ul className="forum-list">
+              <h3 className="text-2xl text-foreground">Removed comments</h3>
+              <ul className="grid gap-4">
                 {standing.removedComments.map((removed) => (
-                  <li key={removed.id} className="forum-row">
+                  <li key={removed.id} className="grid gap-2 rounded-lg border border-border p-4 [overflow-wrap:anywhere]">
                     <p>
                       Removed on {date(removed.removedAt)} from{" "}
-                      <SiteLink href={`/community/${removed.categorySlug}/${removed.topicSlug}`}>this topic</SiteLink>.
+                      <SiteLink className="text-link" href={`/community/${removed.categorySlug}/${removed.topicSlug}`}>this topic</SiteLink>.
                     </p>
                     <p>Reason: {removed.reason}</p>
                     {removed.appeal ? (
@@ -95,6 +106,7 @@ export function ForumStanding({ forum, sessionKey }: { forum: AccountForumSectio
           )}
         </>
       )}
-    </section>
+      </CardContent>
+    </Card>
   );
 }

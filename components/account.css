@@ -139,72 +139,15 @@
   color: var(--muted);
   font-size: 16px;
 }
-.account-panel {
-  display: grid;
-  justify-items: start;
-  gap: 14px;
-  max-width: 700px;
-  padding: clamp(24px, 5vw, 40px);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--panel);
-}
-.account-panel h2,
 .account-destination h2,
 .account-demo h2 {
   font-size: clamp(30px, 4vw, 42px);
 }
-.account-panel p,
 .account-destination p,
 .account-demo p {
   max-width: 590px;
   color: var(--muted);
   font-size: 14px;
-}
-.account-panel-icon {
-  display: grid;
-  width: 54px;
-  height: 54px;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--raised);
-  color: var(--brass);
-}
-.account-panel .btn {
-  margin-top: 3px;
-}
-.account-notice {
-  max-width: 700px;
-  margin: 0 0 18px;
-  padding: 13px 16px;
-  border-left: 3px solid var(--brass);
-  background: var(--panel);
-  color: var(--ink);
-  font-size: 14px;
-}
-.account-profile-panel {
-  margin-bottom: 24px;
-}
-.account-profile-panel .eyebrow {
-  margin-bottom: -6px;
-}
-.account-signout {
-  display: inline-flex;
-  min-height: 46px;
-  align-items: center;
-  gap: 9px;
-  margin-top: 3px;
-  padding: 0 13px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  color: var(--ink);
-  font-size: 13px;
-}
-.account-signout:hover {
-  border-color: var(--brass);
-}
-.account-signout svg {
-  color: var(--brass);
 }
 .account-destinations {
   display: grid;
@@ -225,27 +168,6 @@
 }
 .account-destination .text-link {
   min-height: 44px;
-}
-.account-verify {
-  display: grid;
-  gap: 12px;
-  width: 100%;
-  margin-top: 4px;
-  padding: 16px;
-  border-left: 3px solid var(--brass);
-  background: var(--raised);
-}
-.account-verify-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 9px;
-}
-.account-verify-actions .btn {
-  min-height: 44px;
-  font-size: 13px;
-}
-.account-verify-result {
-  font-size: 13px !important;
 }
 .auth-page {
   display: grid;
