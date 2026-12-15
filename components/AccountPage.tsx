@@ -7,10 +7,9 @@ import {
   SignOut,
   UserCircle,
 } from "@phosphor-icons/react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import {
-  accountHeaders,
   accountSignInPath,
   accountSignOutPath,
   audiences,
@@ -25,50 +24,43 @@ import { ForumStanding } from "@/components/ForumStanding";
 import { useAdminWorkspaceUrl } from "@/components/AdminWorkspaceLink";
 import { getFirebaseClient, syncFirebaseSession } from "@/lib/firebase-client";
 import { sendEmailVerification } from "firebase/auth";
-import { sitePath } from "@/lib/paths";
+import type { AccountView } from "@/lib/account-view";
 
 type AccountPageProps = {
+  view: AccountView | null;
   signedOutReturn?: boolean;
   verificationNotice?: boolean;
   verificationSendFailed?: boolean;
   returnTo?: string;
 };
 
-type Pass = { firstClassPass: boolean; firstClassUntil: string | null };
+/**
+ * Server-rendered sections are shown only for the account AccountSession confirmed (account-change fence). A mismatch,
+ * such as a sign-in in another tab, shows "Checking…" and asks the server for a fresh render once per account.
+ */
+function useFencedSection<T>(view: AccountView | null, sessionKey: string | null, pick: (view: AccountView) => T | undefined) {
+  const router = useRouter();
+  const matches = view !== null && view.sessionKey === sessionKey;
+  useEffect(() => {
+    if (!matches) router.refresh();
+  }, [matches, sessionKey, router]);
+  return matches ? pick(view) : undefined;
+}
 
 /** The member's Pass status. Hidden when the website has no backend; no purchase here (Stripe is not built). */
-function PassSection({ sessionKey }: { sessionKey: string | null }) {
-  const [pass, setPass] = useState<Pass | "unavailable" | "hidden" | null>(null);
-  useEffect(() => {
-    const aborter = new AbortController();
-    // Account-change fence: a Pass read under another account answers 409 and shows "unavailable".
-    fetch(sitePath("/api/account/pass"), {
-      cache: "no-store",
-      headers: accountHeaders(sessionKey),
-      signal: aborter.signal,
-    })
-      .then(async (response) => {
-        const body = (await response.json().catch(() => null)) as Partial<Pass> & { unavailable?: boolean } | null;
-        if (response.ok && typeof body?.firstClassPass === "boolean")
-          setPass({ firstClassPass: body.firstClassPass, firstClassUntil: body.firstClassUntil ?? null });
-        else setPass(response.ok && body?.unavailable === false ? "hidden" : "unavailable");
-      })
-      .catch(() => {
-        if (!aborter.signal.aborted) setPass("unavailable");
-      });
-    return () => aborter.abort();
-  }, [sessionKey]);
-  if (pass === "hidden") return null;
-  const until = typeof pass === "object" && pass?.firstClassPass && pass.firstClassUntil ? new Date(pass.firstClassUntil) : null;
+function PassSection({ view, sessionKey }: { view: AccountView | null; sessionKey: string | null }) {
+  const pass = useFencedSection(view, sessionKey, (v) => v.pass);
+  if (pass?.status === "hidden") return null;
+  const until = pass?.status === "ok" && pass.data.firstClassPass && pass.data.firstClassUntil ? new Date(pass.data.firstClassUntil) : null;
   return (
     <section className="account-panel" aria-labelledby="pass-heading">
       <span className="eyebrow">Membership</span>
       <h2 id="pass-heading">First Class Pass</h2>
-      {pass === null ? (
+      {!pass ? (
         <p role="status">Checking your Pass…</p>
-      ) : pass === "unavailable" ? (
+      ) : pass.status === "unavailable" ? (
         <p role="status">Pass status unavailable right now.</p>
-      ) : pass.firstClassPass ? (
+      ) : pass.status === "ok" && pass.data.firstClassPass ? (
         <p role="status">
           Active{until && !Number.isNaN(until.getTime()) ? ` until ${until.toLocaleDateString(undefined, { dateStyle: "long" })}` : ""}.
         </p>
@@ -79,7 +71,13 @@ function PassSection({ sessionKey }: { sessionKey: string | null }) {
   );
 }
 
+function ForumSection({ view, sessionKey }: { view: AccountView | null; sessionKey: string | null }) {
+  const forum = useFencedSection(view, sessionKey, (v) => v.forum);
+  return forum?.status === "hidden" ? null : <ForumStanding forum={forum} sessionKey={sessionKey} />;
+}
+
 export function AccountPage({
+  view,
   signedOutReturn = false,
   verificationNotice = false,
   verificationSendFailed = false,
@@ -258,8 +256,8 @@ export function AccountPage({
               <SignOut size={18} /> Sign out
             </SiteLink>
           </section>
-          <PassSection key={account?.sessionKey ?? ""} sessionKey={account?.sessionKey ?? null} />
-          <ForumStanding key={`forum-${account?.sessionKey ?? ""}`} sessionKey={account?.sessionKey ?? null} />
+          <PassSection view={view} sessionKey={account.sessionKey} />
+          <ForumSection view={view} sessionKey={account.sessionKey} />
           <div className="account-destinations">
             <section className="account-destination">
               <span className="eyebrow">Players</span>

@@ -1229,3 +1229,23 @@ after at 375 and 1024 px (only the 1 px field gap differs); breakpoints checked 
 **Kept on the legacy classes:** `AuthForm` (5 px vs 7 px field gap per page), `MediaContribute`, `MediaSubmission`.
 **Not verified:** forum forms and `/contribute` signed in (no backend locally), the embedded policy table (embed not
 loaded locally), dark theme, 200% zoom. `components/SubmissionForm.tsx` is imported nowhere (1,244 lines).
+
+## One account lookup URL, server-owned schema (2026-12-15)
+
+- [x] `lib/account-view.ts`: one strict zod `accountViewSchema` (the server's response model) and one builder,
+  `accountView(principal, include, clientFor)`. Pass and forum standing are read in parallel, and each fails on its own
+  (`ok` / `unavailable` / `hidden`). Pass carries only `firstClassPass` and `firstClassUntil`.
+- [x] `GET /api/account?include=pass,forum` is the only account lookup. Without `include` it returns the old
+  snapshot fields. An unknown `include` gets 400 `INCLUDE_INVALID`; a different `X-Account-Session` gets 409
+  `ACCOUNT_CHANGED`; a sign-in outage gets 503. Guests and the demo account get 200.
+- [x] Deleted outright: `/api/account/pass`, `/api/account/forum`, `lib/account-server.ts`, and the hand-written shape
+  checks in `AccountPage` and `ForumStanding`.
+- [x] `/account` renders on the server from `currentPrincipal()` (one verification per request). Sections show
+  only when the server's `sessionKey` matches the account `AccountSession` confirmed. Otherwise they show "Checking…" and
+  call `router.refresh()`. The Callsign claim's own `refresh()` replaces ForumStanding's re-read.
+- Verified: typecheck; `npm test` 359/359 (6 new in `tests/account-view.test.mjs`); lint no new errors; against the dev
+  server: `/api/account` 200, `include=pass,forum` 200 (guest, sections hidden), `include=roles` 400, old route 404,
+  wrong fence 409. **Not verified:** signed in (the dev server uses the real Firebase project, not the emulator), so
+  `/account` with live sections and the fence-mismatch refresh were not seen in a browser; the new `scripts/api-qa.mjs`
+  checks were not run (Playwright is not installed here). Admin, Backend and Unity follow-ups are coordinated by the
+  "Pipeline tasks and SRS planning" session.

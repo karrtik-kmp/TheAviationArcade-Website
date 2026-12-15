@@ -1,8 +1,7 @@
-export type AccountSnapshot = {
-  user: { displayName: string; emailVerified: boolean } | null;
-  isStaff: boolean;
-  sessionKey: string | null;
-};
+import type { AccountView } from "./account-view.ts";
+
+/** `GET /api/account` without sections: the shape the server defines in lib/account-view.ts. */
+export type AccountSnapshot = Omit<AccountView, "pass" | "forum">;
 
 /** How long a confirmed account stays fresh before returning to the tab checks it again. */
 export const accountRecheckMs = 60_000;

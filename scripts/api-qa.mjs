@@ -16,6 +16,20 @@ try {
     (await context.request.get(origin + "/api/admin/submissions")).status(),
     404,
   );
+  // One account lookup URL (2026-12-15): the per-section routes are gone, the page carries sections and is never cached.
+  const accountPage = await context.request.get(origin + "/account");
+  assert.match(accountPage.headers()["cache-control"] ?? "", /no-store/, "/account HTML is no-store");
+  for (const gone of ["/api/account/pass", "/api/account/forum"])
+    assert.equal((await context.request.get(origin + gone)).status(), 404, gone);
+  assert.equal((await context.request.get(origin + "/api/account?include=roles")).status(), 400, "unknown include");
+  const view = await context.request.get(origin + "/api/account?include=pass,forum");
+  assert.equal(view.status(), 200);
+  assert.ok(["ok", "unavailable", "hidden"].includes((await view.json()).pass.status));
+  assert.equal(
+    (await context.request.get(origin + "/api/account", { headers: { "X-Account-Session": "another-account" } })).status(),
+    409,
+    "account-change fence",
+  );
   // D-2 amended 11-04: member D1 submission routes are closed in every mode.
   const closed = async (res, label) => {
     assert.equal(res.status(), 404, label);

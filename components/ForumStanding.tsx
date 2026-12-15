@@ -1,10 +1,8 @@
 "use client";
-import { useEffect, useState } from "react";
 import { AppealForm, CallsignForm } from "@/components/ForumForms";
 import { SiteLink } from "@/components/SiteLink";
-import { accountHeaders } from "@/lib/account";
-import { sitePath } from "@/lib/paths";
-import type { ForumAppeal, ForumStanding as Standing } from "@/lib/forum";
+import type { AccountForumSection } from "@/lib/account-view";
+import type { ForumAppeal } from "@/lib/forum";
 
 const date = (at: string | null) => (at ? new Date(at).toLocaleDateString(undefined, { dateStyle: "long" }) : "");
 
@@ -19,22 +17,8 @@ function AppealStatus({ appeal }: { appeal: ForumAppeal }) {
 }
 
 /** The member's own forum standing (B-8): what blocks them, a sanction or removals with the reasons as written, and appeals. */
-export function ForumStanding({ sessionKey }: { sessionKey: string | null }) {
-  const [standing, setStanding] = useState<Standing | "unavailable" | null>(null);
-  const [reads, setReads] = useState(0);
-  useEffect(() => {
-    const aborter = new AbortController();
-    fetch(sitePath("/api/account/forum"), { cache: "no-store", headers: accountHeaders(sessionKey), signal: aborter.signal })
-      .then(async (response) => {
-        const body = (await response.json().catch(() => null)) as { standing?: Standing } | null;
-        setStanding(response.ok && body?.standing ? body.standing : "unavailable");
-      })
-      .catch(() => {
-        if (!aborter.signal.aborted) setStanding("unavailable");
-      });
-    return () => aborter.abort();
-  }, [sessionKey, reads]);
-
+export function ForumStanding({ forum, sessionKey }: { forum: AccountForumSection | undefined; sessionKey: string | null }) {
+  const standing = forum?.status === "ok" ? forum.data : forum ? "unavailable" : null;
   const session = sessionKey ?? "";
   return (
     <section className="account-panel" id="community" aria-labelledby="community-heading">
@@ -70,7 +54,7 @@ export function ForumStanding({ sessionKey }: { sessionKey: string | null }) {
               Your Callsign is <strong>{standing.callsign}</strong>. Other members see it next to your comments.
             </p>
           ) : (
-            standing.blockedBy === "callsign_required" && <CallsignForm session={session} id="account-callsign" onClaimed={() => setReads((n) => n + 1)} />
+            standing.blockedBy === "callsign_required" && <CallsignForm session={session} id="account-callsign" />
           )}
           {standing.pendingComment && <p>One of your comments is waiting for approval.</p>}
           {standing.sanction && (
