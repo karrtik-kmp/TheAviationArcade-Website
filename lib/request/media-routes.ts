@@ -25,13 +25,16 @@ import {
   type MediaContentType,
   type MediaUploadStatement,
 } from "./media.ts";
+import { MEDIA_MAX_BYTES } from "../media-form.ts";
 import { route, type RouteContext } from "./router.ts";
 import type { ZodType } from "zod";
 
 type Ctx = RouteContext<"member">;
 type Who = "photographer" | "staff";
 
-const MAX_BYTES = 5242880;
+const MAX_BYTES = MEDIA_MAX_BYTES;
+const MAX_CONCURRENT_UPLOADS = 8;
+let uploadsInFlight = 0; // shortcut: per process, not shared across workers; move to a shared limiter if we scale out
 const MAX_JSON_BYTES = 16384;
 const UPLOAD_TIMEOUT_MS = 30000;
 const PAGE_LIMIT = "50";
@@ -129,21 +132,32 @@ function mediaId(ctx: Ctx) {
 const invalid = (message: string) => new HttpError(400, message, codes.INVALID_REQUEST);
 const tooLarge = () => new HttpError(413, "Keep each photo under 5 MB.", codes.TOO_LARGE);
 
-/** Reads the body, cancelling as soon as it passes `limit`; a lying Content-Length cannot get past this. */
+/**
+ * Reads the body, cancelling as soon as it passes `limit`; a lying Content-Length cannot get past this.
+ * With a valid declared length the body goes into one buffer of that size (more bytes is 413, fewer is 400).
+ */
 async function readCounted(request: Request, limit: number) {
   const reader = request.body?.getReader();
   if (!reader) return new Uint8Array(0);
+  const declared = request.headers.get("content-length")?.trim();
+  const exact = declared !== undefined && /^[0-9]{1,15}$/.test(declared) ? Number(declared) : undefined;
   const chunks: Uint8Array[] = [];
+  const buffer = exact === undefined ? undefined : new Uint8Array(Math.min(exact, limit));
   let total = 0;
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
     total += value.byteLength;
-    if (total > limit) {
+    if (total > limit || (exact !== undefined && total > exact)) {
       await reader.cancel();
       throw tooLarge();
     }
-    chunks.push(value);
+    if (buffer) buffer.set(value, total - value.byteLength);
+    else chunks.push(value);
+  }
+  if (buffer) {
+    if (total !== exact) throw invalid("The upload was cut short. Try again.");
+    return buffer;
   }
   const joined = new Uint8Array(total);
   let offset = 0;
@@ -262,8 +276,20 @@ async function list(ctx: Ctx) {
   );
 }
 
+/** At most MAX_CONCURRENT_UPLOADS bodies are held in memory at once; the rest are told to retry. */
 async function upload(ctx: Ctx, versionOf?: string) {
   gate(ctx, "photographer");
+  if (uploadsInFlight >= MAX_CONCURRENT_UPLOADS)
+    throw new HttpError(503, "Photo uploads are busy. Please try again in a moment.", "UPLOADS_BUSY", undefined, 5);
+  uploadsInFlight++;
+  try {
+    return await uploadSlot(ctx, versionOf);
+  } finally {
+    uploadsInFlight--;
+  }
+}
+
+async function uploadSlot(ctx: Ctx, versionOf?: string) {
   let path = "/v1/admin/media";
   if (versionOf) {
     const params = query(ctx, ["revision"]);

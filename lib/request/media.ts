@@ -5,7 +5,7 @@
  * plain `node --test`.
  */
 import { z } from "zod";
-import { instagramHandlePattern, normaliseDescription, normaliseInstagramHandle } from "../media-form.ts";
+import { MEDIA_MAX_BYTES, instagramHandlePattern, normaliseDescription, normaliseInstagramHandle } from "../media-form.ts";
 
 /** openapi `MediaId`: `med-<n>`, no leading zero, at most 15 digits. */
 export const mediaIdPattern = /^med-[1-9][0-9]{0,14}$/;
@@ -227,7 +227,7 @@ export const mediaVersionSchema = z
     version: positive,
     sha256,
     contentType,
-    byteSize: z.number().int().min(1).max(5242880),
+    byteSize: z.number().int().min(1).max(MEDIA_MAX_BYTES),
     width: dimension,
     height: dimension,
     licence: mediaLicenceSchema,

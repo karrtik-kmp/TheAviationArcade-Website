@@ -942,3 +942,19 @@ test("0.56.0 aircraft text: optional, 1-100 code points once trimmed, one line; 
   });
   assert.equal(media.decodeSubmissionHeader(form.encodeSubmission({ ...values, model: "747-8" }))?.model, "747-8");
 });
+
+test("at most 8 uploads run at once: the 9th is 503 UPLOADS_BUSY with Retry-After, and a slot frees when they finish", async () => {
+  const waiting = [];
+  const { call, backend } = mediaHarness({ reply: () => new Promise((resolve) => waiting.push(() => resolve(item))) });
+  const running = Array.from({ length: 8 }, () => call("POST", "media", upload()));
+  while (waiting.length < 8) await new Promise((r) => setTimeout(r, 5));
+  const ninth = await call("POST", "media", upload());
+  assert.deepEqual([ninth.status, ninth.body.code, ninth.headers.get("Retry-After")], [503, "UPLOADS_BUSY", "5"]);
+  assert.equal(backend.calls.length, 8);
+  waiting.forEach((release) => release());
+  for (const res of await Promise.all(running)) assert.equal(res.status, 201);
+  const again = call("POST", "media", upload());
+  while (waiting.length < 9) await new Promise((r) => setTimeout(r, 5));
+  waiting[8]();
+  assert.equal((await again).status, 201);
+});
