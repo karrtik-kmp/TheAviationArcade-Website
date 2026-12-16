@@ -88,7 +88,11 @@ export function Catalog() {
       `${g.name} ${g.description}`.toLowerCase().includes(query.toLowerCase()),
   );
   return (
-    <section className="wrap catalog pb-20">
+    <section className="wrap catalog pb-20" aria-labelledby="catalog-title">
+      {/* The cards are h3; this keeps /games from jumping h1 → h3 (WCAG 1.3.1). */}
+      <h2 id="catalog-title" className="sr-only">
+        Games
+      </h2>
       <div className="catalog-controls">
         <div className="filter-group" aria-label="Filter games">
           {["All games", "Recognition", "Matching", "Word games"].map((c) => (
