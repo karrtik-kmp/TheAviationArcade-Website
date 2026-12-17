@@ -25,12 +25,15 @@ export class BackendError extends Error {
   retryAfter?: number;
   /** The forum's sibling `extra` object (0.53.0 `ForumErrorExtra`), unparsed; the caller checks it. */
   extra?: unknown;
-  constructor(status: number, code: string, retryAfter?: number, extra?: unknown) {
+  /** The backend's `error.message`, cut to 1000 characters; "" when absent. Match on it only as a stated fallback. */
+  detail: string;
+  constructor(status: number, code: string, retryAfter?: number, extra?: unknown, detail = "") {
     super(`Game backend answered ${status}${code ? ` ${code}` : ""}.`);
     this.status = status;
     this.code = code;
     this.retryAfter = retryAfter;
     this.extra = extra;
+    this.detail = detail;
   }
 }
 
@@ -117,7 +120,11 @@ export function backendClient(
       const header = response.headers.get("Retry-After");
       const retry = header === null || header.trim() === "" ? NaN : Number(header);
       const extra = parsed && typeof parsed === "object" && "extra" in parsed ? parsed.extra : undefined;
-      throw new BackendError(response.status, code, Number.isFinite(retry) && retry >= 0 ? retry : undefined, extra);
+      const message =
+        parsed && typeof parsed === "object" && "error" in parsed && parsed.error && typeof parsed.error === "object"
+          ? String((parsed.error as { message?: unknown }).message ?? "").slice(0, 1000)
+          : "";
+      throw new BackendError(response.status, code, Number.isFinite(retry) && retry >= 0 ? retry : undefined, extra, message);
     }
     return { status: response.status, body: parsed };
   }

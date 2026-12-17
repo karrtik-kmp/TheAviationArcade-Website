@@ -145,3 +145,9 @@ test("X-Rights-Statement is sent only when given, and only when it is a v1 value
     await assert.rejects(client.send("POST", "/v1/x", new Uint8Array([1]), "image/png", { rightsStatement: bad }), TypeError, bad);
   assert.equal(calls.length, before, "an invalid statement never reaches the network");
 });
+
+test("an error answer keeps the backend's message as detail, cut to 1000 characters", async () => {
+  const { fetch } = fakeFetch(json(409, { error: { code: "version_conflict", message: "x".repeat(1200) } }));
+  const failure = await backendClient({ baseUrl: "http://b", fetch }, new Bearer("t")).send("PATCH", "/v1/admin/media/m", {}).catch((e) => e);
+  assert.deepEqual([failure.status, failure.code, failure.detail.length], [409, "version_conflict", 1000]);
+});

@@ -58,6 +58,8 @@ export const mediaErrorCodes = {
   SUBMISSIONS_CLOSED: "SUBMISSIONS_CLOSED",
   RIGHTS_ALREADY_STATED: "RIGHTS_ALREADY_STATED",
   MEDIA_DECLINED: "MEDIA_DECLINED",
+  /** API 0.66.0 (NFR-07): the photo or the uploading account belongs to a deleted account. */
+  MEDIA_ACCOUNT_DELETED: "MEDIA_ACCOUNT_DELETED",
 } as const;
 export type MediaErrorCode = (typeof mediaErrorCodes)[keyof typeof mediaErrorCodes];
 

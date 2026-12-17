@@ -161,6 +161,8 @@ test("outcome mapping", () => {
     [409, "VERSION_CONFLICT", "conflict"],
     [409, "NOTHING_TO_PUBLISH", "conflict"],
     [409, "RIGHTS_ALREADY_STATED", "conflict"],
+    [409, "MEDIA_ACCOUNT_DELETED", "error"],
+    [404, "MEDIA_ACCOUNT_DELETED", "error"],
     [413, "TOO_LARGE", "fileRejected"],
     [415, "UNSUPPORTED_TYPE", "fileRejected"],
     [422, "MEDIA_INVALID", "fileRejected"],

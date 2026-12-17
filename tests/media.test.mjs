@@ -547,7 +547,9 @@ test("backend failures map to website codes, and nothing is retried", async () =
         },
       });
       const res = await call(method, path, opts);
-      assert.deepEqual([res.status, res.body.code], [want, wantCode], `${status} ${code} ${method} ${path}`);
+      // 0.66.0: a new upload's 404 means a deleted account (its own test below).
+      const expected = status === 404 && method === "POST" && path === "media" ? "MEDIA_ACCOUNT_DELETED" : wantCode;
+      assert.deepEqual([res.status, res.body.code], [want, expected], `${status} ${code} ${method} ${path}`);
       assert.equal(backend.calls.length, 1, "never retried");
     }
   const gone = mediaHarness({
@@ -881,6 +883,39 @@ test("media_declined is its own 409 and never carries the reason; review filters
   for (const review of ["none", "changes_requested", "declined"]) assert.equal((await call("GET", `media?review=${review}`)).status, 200);
   assert.equal((await call("GET", "media?review=approved")).status, 400);
   assert.deepEqual(backend.calls.map((c) => new URL(c.path, "http://x").searchParams.get("review")), ["none", "changes_requested", "declined"]);
+});
+
+test("API 0.66.0: account_deleted is its own 409, a new upload's 404 says the account was deleted", async () => {
+  for (const error of [new BackendError(409, "account_deleted"), new BackendError(409, "version_conflict", undefined, undefined, "This photo belongs to a deleted account.")]) {
+    const held = mediaHarness({
+      reply: () => {
+        throw error;
+      },
+    });
+    for (const [method, path, opts] of [
+      ["PATCH", "media/med-1", { body: edit }],
+      ["PUT", "media/med-1/rights", { body: rights }],
+      ["POST", "media/med-1/versions?revision=1", v2Upload()],
+    ]) {
+      const res = await held.call(method, path, opts);
+      assert.deepEqual([res.status, res.body.code], [409, "MEDIA_ACCOUNT_DELETED"], `${error.code} ${method} ${path}`);
+    }
+  }
+  const stale = mediaHarness({
+    reply: () => {
+      throw new BackendError(409, "version_conflict", undefined, undefined, "Someone changed it.");
+    },
+  });
+  assert.equal((await stale.call("PATCH", "media/med-1", { body: edit })).body.code, "VERSION_CONFLICT", "a plain conflict stays a conflict");
+  const gone = mediaHarness({
+    reply: () => {
+      throw new BackendError(404, "not_found");
+    },
+  });
+  const created = await gone.call("POST", "media", upload());
+  assert.deepEqual([created.status, created.body.code], [404, "MEDIA_ACCOUNT_DELETED"]);
+  const version = await gone.call("POST", "media/med-1/versions?revision=1", v2Upload());
+  assert.deepEqual([version.status, version.body.code], [404, "NOT_FOUND"], "a new version's 404 is still a missing photo");
 });
 
 test("an item with a review and a private submission parses; the reason keeps its line breaks", () => {
