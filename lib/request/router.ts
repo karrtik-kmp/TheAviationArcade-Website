@@ -30,7 +30,7 @@ export type RouteContext<A extends Audience = Audience> = Omit<RouteDeps, "princ
   principal: A extends "public" ? RequestPrincipal : MemberPrincipal;
 };
 export type Route<A extends Audience = Audience> = {
-  method: "GET" | "POST" | "PUT" | "PATCH";
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   /** Segments separated by "/"; ":name" matches one segment. */
   path: string;
   audience: A;

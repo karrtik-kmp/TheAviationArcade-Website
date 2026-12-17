@@ -21,6 +21,7 @@ import {
 } from "@/components/AccountSession";
 import { SiteLink } from "@/components/SiteLink";
 import { ForumStanding } from "@/components/ForumStanding";
+import { DeleteAccount } from "@/components/DeleteAccount";
 import { useAdminWorkspaceUrl } from "@/components/AdminWorkspaceLink";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -351,6 +352,7 @@ export function AccountPage({
                 </Card>
               )}
             </div>
+            {account.sessionKey && <DeleteAccount sessionKey={account.sessionKey} className={accountCard} />}
           </>
         )}
       </div>

@@ -291,3 +291,25 @@ test("a write route that forgets the mutation flag still gets the origin check",
   assert.equal((await call("POST", "forgot", { as: "member", from: "https://elsewhere.test" })).status, 403);
   assert.equal((await call("POST", "forgot", { as: "member" })).status, 200);
 });
+
+test("DELETE /api/me erases the member's backend data with their own token; demo and backend failures are refused", async () => {
+  const backend = fakeBackend(() => null);
+  const { call } = harness({ backend });
+  const ok = await call("DELETE", "me", { as: "member" });
+  assert.deepEqual([ok.status, ok.body], [200, { deleted: true }]);
+  assert.deepEqual(backend.calls, [{ method: "DELETE", path: "/v1/me", body: undefined, token: "member" }]);
+  const demo = await call("DELETE", "me", { as: "demo" });
+  assert.deepEqual([demo.status, demo.body.code], [403, "DEMO_ACCOUNT"]);
+  assert.equal(backend.calls.length, 1, "the demo account never reaches the backend");
+  const moved = await call("DELETE", "me", { as: "member", fence: "another-account" });
+  assert.deepEqual([moved.status, moved.body.code], [409, "ACCOUNT_CHANGED"]);
+  assert.equal(backend.calls.length, 1, "a changed account never reaches the backend");
+  const { BackendError } = await import("../lib/request/backend.ts");
+  const down = harness({
+    backend: fakeBackend(() => {
+      throw new BackendError(503, "unavailable");
+    }),
+  });
+  const failed = await down.call("DELETE", "me", { as: "member" });
+  assert.deepEqual([failed.status, failed.body.code], [503, "BACKEND_UNAVAILABLE"]);
+});

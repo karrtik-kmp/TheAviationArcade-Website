@@ -11,6 +11,7 @@ import { TIME_ZONE, splitToday, toFeaturedPhoto } from "../plane-of-the-day.ts";
 import type { FeaturedPhoto, FeaturedResponse } from "../types.ts";
 import { route, type Route, type RouteContext } from "./router.ts";
 import { roleRoutes } from "./role-routes.ts";
+import { accountRoutes } from "./account-routes.ts";
 import { mediaRoutes } from "./media-routes.ts";
 
 type PublicCtx = RouteContext<"public">;
@@ -60,5 +61,6 @@ export const routes: Route[] = [
   route({ method: "PUT", path: "submissions/:id", audience: "member", mutation: true, run: submissionsClosed }),
   route({ method: "GET", path: "submissions/:id/photo", audience: "member", run: submissionsClosed }),
   ...roleRoutes,
+  ...accountRoutes,
   ...mediaRoutes,
 ];
